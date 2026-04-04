@@ -485,8 +485,8 @@ async function viewService(id) {
   
   // Status change (admin/manager)
   if (isAdmin) {
-    actionHtml += '<div class="mb-3"><label class="text-sm font-medium text-gray-700">เปลี่ยนสถานะ</label><div class="flex gap-2 mt-1"><select id="newStatus" class="flex-1 px-3 py-2 border rounded-lg"><option value="PENDING" '+(s.status==='PENDING'?'selected':'')+'>รอดำเนินการ</option><option value="APPROVED" '+(s.status==='APPROVED'?'selected':'')+'>อนุมัติ</option><option value="IN_PROGRESS" '+(s.status==='IN_PROGRESS'?'selected':'')+'>กำลังดำเนินการ</option><option value="COMPLETED" '+(s.status==='COMPLETED'?'selected':'')+'>เสร็จแล้ว</option><option value="REJECTED" '+(s.status==='REJECTED'?'selected':'')+'>ไม่อนุมัติ</option></select><button onclick="updateServiceStatus('+s.id+')" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600">บันทึก</button></div></div>';
-    actionHtml += '<div class="mb-3"><label class="text-sm font-medium text-gray-700">มอบหมายให้</label><div class="flex gap-2 mt-1"><select id="assignTo" class="flex-1 px-3 py-2 border rounded-lg"><option value="">-- เลือกผู้รับผิดชอบ --</option>'+serviceEmployees.filter(e => e.user?.role === 'IT_TECHNICIAN').map(e => '<option value="'+e.id+'" '+(s.assignedToId===e.id?'selected':'')+'>'+e.name+'</option>').join('')+'</select><button onclick="assignService('+s.id+')" class="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600">มอบหมาย</button></div></div>';
+    actionHtml += '<div class="mb-3"><label class="text-sm font-medium text-gray-700">เปลี่ยนสถานะ</label><div class="flex gap-2 mt-1"><select id="newStatus" class="flex-1 px-3 py-2 border rounded-lg"><option value="PENDING" '+(s.status==='PENDING'?'selected':'')+'>รอดำเนินการ</option><option value="APPROVED" '+(s.status==='APPROVED'?'selected':'')+'>อนุมัติ</option><option value="IN_PROGRESS" '+(s.status==='IN_PROGRESS'?'selected':'')+'>กำลังดำเนินการ</option><option value="COMPLETED" '+(s.status==='COMPLETED'?'selected':'')+'>เสร็จแล้ว</option><option value="REJECTED" '+(s.status==='REJECTED'?'selected':'')+'>ไม่อนุมัติ</option></select></div></div>';
+    actionHtml += '<div class="mb-3"><label class="text-sm font-medium text-gray-700">มอบหมายให้</label><div class="flex gap-2 mt-1"><select id="assignTo" class="flex-1 px-3 py-2 border rounded-lg"><option value="">-- เลือกผู้รับผิดชอบ --</option>'+serviceEmployees.filter(e => e.user?.role === 'IT_TECHNICIAN').map(e => '<option value="'+e.id+'" '+(s.assignedToId===e.id?'selected':'')+'>'+e.name+'</option>').join('')+'</select><button onclick="saveServiceDetail('+s.id+')" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600">บันทึก</button></div></div>';
   }
   
   // Take this job button (IT technician)
@@ -531,6 +531,20 @@ async function assignService(id) {
     method: 'PUT', headers: {'Content-Type':'application/json','Authorization':'Bearer '+t},
     body: JSON.stringify({ assignedToId, status: 'IN_PROGRESS' })
   });
+  loadServices();
+}
+
+async function saveServiceDetail(id) {
+  const status = document.getElementById('newStatus').value;
+  const assignedToId = document.getElementById('assignTo').value;
+  const t = localStorage.getItem('token');
+  const data = { status };
+  if (assignedToId) data.assignedToId = parseInt(assignedToId);
+  await fetch(API_URL+'/service-requests/'+id, {
+    method: 'PUT', headers: {'Content-Type':'application/json','Authorization':'Bearer '+t},
+    body: JSON.stringify(data)
+  });
+  closeServiceDetailModal();
   loadServices();
 }
 

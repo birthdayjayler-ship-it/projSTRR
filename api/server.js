@@ -36,6 +36,12 @@ async function sendEmail(to, subject, html) {
     return false;
   }
 }
+// Ensure uploads directory exists
+const uploadsDir = path.join(__dirname, 'uploads');
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+}
+
 const bcrypt = require('bcryptjs');
 
 const XLSX = require('xlsx');
@@ -661,6 +667,82 @@ async function handleRequest(req, res) {
       } catch (e) { /* ignore */ }
       
       sendJSON(res, 200, results);
+      return;
+    }
+
+    // ============ FILE UPLOAD ============
+    if (pathname === '/api/uploads' && method === 'POST') {
+      const user = authenticate(req);
+      if (!user) { sendJSON(res, 401, { error: 'Unauthorized' }); return; }
+      
+      const contentType = req.headers['content-type'] || '';
+      if (!contentType.includes('multipart/form-data')) {
+        sendJSON(res, 400, { error: 'Content-Type must be multipart/form-data' }); return;
+      }
+      
+      // Parse multipart manually (simple version)
+      const chunks = [];
+      for await (const chunk of req) { chunks.push(chunk); }
+      const body = Buffer.concat(chunks);
+      
+      // Get boundary from content-type
+      const boundaryMatch = contentType.match(/boundary=(.+)/);
+      if (!boundaryMatch) { sendJSON(res, 400, { error: 'No boundary found' }); return; }
+      const boundary = boundaryMatch[1];
+      
+      // Parse parts
+      const parts = body.toString('binary').split('--' + boundary);
+      const files = [];
+      
+      for (const part of parts) {
+        if (part.includes('filename="')) {
+          const filenameMatch = part.match(/filename="([^"]+)"/);
+          const nameMatch = part.match(/name="([^"]+)"/);
+          if (filenameMatch && nameMatch) {
+            const filename = filenameMatch[1];
+            const fieldname = nameMatch[1];
+            const contentMatch = part.match(/\r\n\r\n([\s\S]+)--/);
+            if (contentMatch) {
+              const fileContent = contentMatch[1];
+              // Generate unique filename
+              const ext = path.extname(filename);
+              const uniqueName = Date.now() + '-' + Math.random().toString(36).substr(2, 9) + ext;
+              const filepath = path.join(uploadsDir, uniqueName);
+              
+              // Write file (convert from binary string to buffer)
+              const buffer = Buffer.from(fileContent, 'binary');
+              fs.writeFileSync(filepath, buffer);
+              
+              files.push({
+                fieldname,
+                originalname: filename,
+                filename: uniqueName,
+                url: '/api/uploads/' + uniqueName
+              });
+            }
+          }
+        }
+      }
+      
+      sendJSON(res, 200, { files });
+      return;
+    }
+
+    // Serve uploaded files
+    if (pathname.startsWith('/api/uploads/') && method === 'GET') {
+      const filename = pathname.replace('/api/uploads/', '');
+      const filepath = path.join(uploadsDir, filename);
+      if (fs.existsSync(filepath)) {
+        const ext = path.extname(filename).toLowerCase();
+        const contentTypes = {
+          '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.pdf': 'application/pdf'
+        };
+        res.setHeader('Content-Type', contentTypes[ext] || 'application/octet-stream');
+        res.setHeader('Content-Disposition', 'inline; filename="' + filename + '"');
+        fs.createReadStream(filepath).pipe(res);
+      } else {
+        sendJSON(res, 404, { error: 'File not found' });
+      }
       return;
     }
 

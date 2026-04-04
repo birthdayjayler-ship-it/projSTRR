@@ -8,374 +8,413 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
     * { font-family: 'IBM Plex Sans Thai', sans-serif; }
-    .sidebar { background: linear-gradient(180deg, #1e3a5f 0%, #2d5a87 100%); }
-    .nav-item:hover { background: rgba(255,255,255,0.1); }
-    .nav-item.active { background: rgba(255,255,255,0.2); border-left: 4px solid #60a5fa; }
-    .card-stat:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.1); }
-    .btn-primary {
-      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-      transition: all 0.3s ease;
+    .btn-primary { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); }
+    .btn-primary:hover { background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); }
+    .btn-success { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+    .btn-success:hover { background: linear-gradient(135deg, #059669 0%, #047857 100%); }
+    .modal { display: none; }
+    .modal.active { display: flex; }
+    .sidebar-item:hover { background: rgba(255,255,255,0.1); }
+    .sidebar-item.active { background: rgba(255,255,255,0.2); border-left: 4px solid white; }
+    @media (max-width: 768px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
     }
-    .btn-primary:hover {
-      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
-      transform: translateY(-1px);
-    }
-    .loading { display: none; }
-    .loading.active { display: flex; }
-    @keyframes spin { to { transform: rotate(360deg); } }
-    .animate-spin { animation: spin 1s linear infinite; }
-    .page-content { background: #f8fafc; min-height: calc(100vh - 64px); }
   </style>
 </head>
 <body class="bg-gray-50">
 
-  <!-- Login Page (hidden when logged in) -->
+  <!-- Login Page -->
   <div id="loginPage" class="hidden min-h-screen flex items-center justify-center p-4" style="background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 50%, #ecfdf5 100%);">
-    <div class="login-card w-full max-w-md rounded-2xl shadow-xl p-8 bg-white/95">
+    <div class="bg-white rounded-2xl shadow-xl p-8 w-full max-w-md">
       <div class="text-center mb-8">
         <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-blue-100 to-green-100 mb-4">
-          <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"/>
-          </svg>
+          <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"/></svg>
         </div>
         <h1 class="text-2xl font-bold bg-gradient-to-r from-blue-600 to-green-500 bg-clip-text text-transparent mb-2">ระบบงานภายใน STRR</h1>
         <p class="text-gray-500 text-sm">กรุณาเข้าสู่ระบบเพื่อใช้งาน</p>
       </div>
-
       <form id="loginForm" class="space-y-5">
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">ชื่อผู้ใช้</label>
-          <input type="text" id="username" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all" placeholder="กรอกชื่อผู้ใช้" required>
-        </div>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-1">รหัสผ่าน</label>
-          <div class="relative">
-            <input type="password" id="password" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all pr-12" placeholder="กรอกรหัสผ่าน" required>
-            <button type="button" id="togglePassword" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-              </svg>
-            </button>
-          </div>
-        </div>
+        <div><label class="block text-sm font-medium text-gray-700 mb-1">ชื่อผู้ใช้</label><input type="text" id="username" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-500" placeholder="กรอกชื่อผู้ใช้" required></div>
+        <div><label class="block text-sm font-medium text-gray-700 mb-1">รหัสผ่าน</label><input type="password" id="password" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-500" placeholder="กรอกรหัสผ่าน" required></div>
         <div id="errorMessage" class="hidden text-red-500 text-sm text-center bg-red-50 py-2 rounded-lg"></div>
-        <button type="submit" id="loginBtn" class="btn-primary w-full py-3 text-white font-medium rounded-xl flex items-center justify-center gap-2">
-          <span id="loginText">เข้าสู่ระบบ</span>
-          <div id="loading" class="loading">
-            <svg class="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-            </svg>
-          </div>
-        </button>
+        <button type="submit" class="btn-primary w-full py-3 text-white font-medium rounded-xl">เข้าสู่ระบบ</button>
       </form>
-      <div class="mt-6 text-center text-xs text-gray-400"><p>เวอร์ชัน 1.0.0</p></div>
     </div>
   </div>
 
-  <!-- Dashboard Page (hidden when not logged in) -->
-  <div id="dashboardPage" class="hidden">
-    <!-- Header -->
-    <header class="bg-white shadow-sm h-16 flex items-center justify-between px-6">
-      <div class="flex items-center gap-4">
-        <button id="toggleSidebar" class="text-gray-500 hover:text-gray-700 lg:hidden">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-          </svg>
-        </button>
-        <h1 class="text-xl font-semibold text-gray-800">ระบบงานภายใน STRR</h1>
-      </div>
-      <div class="flex items-center gap-4">
-        <div class="text-right">
-          <p class="text-sm font-medium text-gray-700" id="userName">-</p>
-          <p class="text-xs text-gray-500" id="userRole">-</p>
+  <!-- Main App with Sidebar -->
+  <div id="appPage" class="hidden min-h-screen flex">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar fixed lg:relative z-40 w-64 h-screen bg-gradient-to-b from-blue-600 to-blue-800 text-white shadow-xl transition-transform duration-300">
+      <div class="p-4 border-b border-blue-500/30">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 bg-white/20 rounded-lg flex items-center justify-center"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"/></svg></div>
+          <div><h1 class="font-bold text-lg">STRR</h1><p class="text-xs text-blue-200">ระบบงานภายใน</p></div>
         </div>
-        <button onclick="logout()" class="px-4 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg transition-colors">
-          ออกจากระบบ
-        </button>
       </div>
-    </header>
+      <nav class="p-4 space-y-1 overflow-y-auto" style="max-height: calc(100vh - 200px);">
+        <a href="#" onclick="navigateTo('dashboard')" class="sidebar-item active flex items-center gap-3 px-4 py-3 rounded-lg transition-colors" data-page="dashboard"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg><span>Dashboard</span></a>
+        <a href="#" onclick="navigateTo('assets')" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-lg transition-colors" data-page="assets"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg><span>สินทรัพย์</span><span id="assetsBadge" class="ml-auto bg-blue-500 text-xs px-2 py-0.5 rounded-full hidden">0</span></a>
+        <a href="#" onclick="navigateTo('loans')" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-lg transition-colors" data-page="loans"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg><span>ยืม-คืน</span><span id="loansBadge" class="ml-auto bg-green-500 text-xs px-2 py-0.5 rounded-full hidden">0</span></a>
+        <a href="#" onclick="navigateTo('services')" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-lg transition-colors" data-page="services"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg><span>คำขอบริการ</span><span id="servicesBadge" class="ml-auto bg-orange-500 text-xs px-2 py-0.5 rounded-full hidden">0</span></a>
+        <a href="#" onclick="navigateTo('reports')" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-lg transition-colors" data-page="reports"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg><span>รายงาน</span></a>
+        <div class="border-t border-blue-500/30 my-4"></div>
+        <a href="#" onclick="navigateTo('employees')" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-lg transition-colors" data-page="employees"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg><span>พนักงาน</span></a>
+        <a href="#" onclick="navigateTo('categories')" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-lg transition-colors" data-page="categories"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg><span>หมวดหมู่/แผนก/ที่ตั้ง</span></a>
+        <div class="border-t border-blue-500/30 my-4"></div>
+        <a href="#" onclick="navigateTo('settings')" class="sidebar-item flex items-center gap-3 px-4 py-3 rounded-lg transition-colors" data-page="settings"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg><span>ตั้งค่า/ผู้ใช้</span></a>
+      </nav>
+      <div class="absolute bottom-0 left-0 right-0 p-4 border-t border-blue-500/30">
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center text-lg">👤</div>
+          <div class="flex-1 min-w-0"><p id="sidebarUsername" class="font-medium truncate">-</p><p id="sidebarRole" class="text-xs text-blue-200 truncate">-</p></div>
+        </div>
+        <button onclick="logout()" class="w-full flex items-center justify-center gap-2 px-4 py-2 bg-red-500/20 hover:bg-red-500/30 rounded-lg transition-colors text-red-200"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg><span>ออกจากระบบ</span></button>
+      </div>
+    </aside>
+
+    <!-- Mobile Menu Button -->
+    <button onclick="toggleSidebar()" class="lg:hidden fixed top-4 left-4 z-50 p-2 bg-blue-600 text-white rounded-lg shadow-lg">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
 
     <!-- Main Content -->
-    <div class="page-content p-6">
-      <!-- Stats Cards -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        
-        <div class="card-stat bg-white rounded-xl p-6 shadow-sm border-l-4 border-blue-500 transition-all cursor-pointer" onclick="showPage('assets')">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-sm text-gray-500 mb-1">สินทรัพย์ทั้งหมด</p>
-              <p class="text-3xl font-bold text-gray-800" id="statAssets">-</p>
-            </div>
-            <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
-              <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2z"/>
-              </svg>
-            </div>
-          </div>
-          <div class="mt-4 flex gap-4 text-sm">
-            <span class="text-green-600">พร้อมใช้: <span id="statAvailable">-</span></span>
-            <span class="text-yellow-600">ถูกยืม: <span id="statOnLoan">-</span></span>
-          </div>
+    <main class="flex-1 min-h-screen overflow-auto">
+      <header class="bg-white shadow-sm h-16 flex items-center justify-between px-6 lg:px-8">
+        <h1 class="text-xl font-semibold text-gray-800" id="pageTitle">Dashboard</h1>
+        <div class="flex items-center gap-4">
+          <button class="relative p-2 text-gray-600 hover:bg-gray-100 rounded-lg">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+            <span id="notifBadge" class="absolute -top-1 -right-1 w-5 h-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center hidden">0</span>
+          </button>
+          <span class="text-sm text-gray-600 hidden sm:block" id="userDisplay">-</span>
         </div>
+      </header>
+      <div class="p-6 lg:p-8" id="pageContent"></div>
+    </main>
+  </div>
 
-        <div class="card-stat bg-white rounded-xl p-6 shadow-sm border-l-4 border-green-500 transition-all cursor-pointer" onclick="showPage('loans')">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-sm text-gray-500 mb-1">รายการยืม-คืน</p>
-              <p class="text-3xl font-bold text-gray-800" id="statLoans">-</p>
-            </div>
-            <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
-              <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
-              </svg>
-            </div>
+  <!-- Asset Modal -->
+  <div id="assetModal" class="modal fixed inset-0 bg-black/50 items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b"><h2 class="text-lg font-semibold" id="assetModalTitle">เพิ่มสินทรัพย์</h2><button onclick="closeAssetModal()" class="text-gray-400 hover:text-gray-600">✕</button></div>
+      <div class="p-4 overflow-y-auto max-h-[calc(90vh-140px)]">
+        <form id="assetForm" class="space-y-4">
+          <input type="hidden" id="assetId">
+          <div class="grid grid-cols-2 gap-4">
+            <div><label class="block text-sm font-medium text-gray-700 mb-1">รหัสสินทรัพย์ *</label><input type="text" id="assetCode" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" required></div>
+            <div><label class="block text-sm font-medium text-gray-700 mb-1">ชื่อสินทรัพย์ *</label><input type="text" id="assetName" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" required></div>
           </div>
-          <div class="mt-4 text-sm text-green-600">
-            <span>กำลังยืม: <span id="statBorrowed">-</span></span>
+          <div class="grid grid-cols-3 gap-4">
+            <div><label class="block text-sm font-medium text-gray-700 mb-1">หมวดหมู่</label><select id="assetCategory" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500"><option value="">เลือกหมวดหมู่</option></select></div>
+            <div><label class="block text-sm font-medium text-gray-700 mb-1">สถานะ</label><select id="assetStatus" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500"><option value="AVAILABLE">พร้อมใช้</option><option value="ON_LOAN">ถูกยืม</option><option value="UNDER_REPAIR">กำลังซ่อม</option><option value="RETIRED">ตัดออก</option></select></div>
+            <div><label class="block text-sm font-medium text-gray-700 mb-1">บริษัท</label><select id="assetCompany" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500"><option value="">เลือกบริษัท</option><option value="STRR">STRR</option><option value="LCBSTRR">LCBSTRR</option></select></div>
           </div>
-        </div>
-
-        <div class="card-stat bg-white rounded-xl p-6 shadow-sm border-l-4 border-orange-500 transition-all cursor-pointer" onclick="showPage('service-requests')">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-sm text-gray-500 mb-1">คำขอบริการ</p>
-              <p class="text-3xl font-bold text-gray-800" id="statServiceRequests">-</p>
-            </div>
-            <div class="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center">
-              <svg class="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-              </svg>
-            </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div><label class="block text-sm font-medium text-gray-700 mb-1">แผนก</label><select id="assetDepartment" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500"><option value="">เลือกแผนก</option></select></div>
+            <div><label class="block text-sm font-medium text-gray-700 mb-1">ตำแหน่งที่ตั้ง</label><select id="assetLocation" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500"><option value="">เลือกตำแหน่งที่ตั้ง</option></select></div>
           </div>
-          <div class="mt-4 text-sm text-orange-600">
-            <span>รอดำเนินการ: <span id="statPending">-</span></span>
-          </div>
-        </div>
-
-        <div class="card-stat bg-white rounded-xl p-6 shadow-sm border-l-4 border-purple-500 transition-all cursor-pointer" onclick="showPage('employees')">
-          <div class="flex items-center justify-between">
-            <div>
-              <p class="text-sm text-gray-500 mb-1">พนักงาน</p>
-              <p class="text-3xl font-bold text-gray-800" id="statEmployees">-</p>
-            </div>
-            <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
-              <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
-              </svg>
-            </div>
-          </div>
-        </div>
-
+          <div><label class="block text-sm font-medium text-gray-700 mb-1">รายละเอียด</label><textarea id="assetNotes" rows="3" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500"></textarea></div>
+        </form>
       </div>
-
-      <!-- Quick Links & Summary -->
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        
-        <!-- Quick Links -->
-        <div class="lg:col-span-2 bg-white rounded-xl shadow-sm p-6">
-          <h2 class="text-lg font-semibold text-gray-800 mb-4">ลิงก์ด่วน</h2>
-          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <button onclick="showPage('assets')" class="p-4 bg-blue-50 hover:bg-blue-100 rounded-xl text-center transition-colors">
-              <div class="w-10 h-10 bg-blue-500 rounded-lg mx-auto mb-2 flex items-center justify-center">
-                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2"/>
-                </svg>
-              </div>
-              <p class="text-sm font-medium text-gray-700">สินทรัพย์</p>
-            </button>
-            
-            <button onclick="showPage('loans')" class="p-4 bg-green-50 hover:bg-green-100 rounded-xl text-center transition-colors">
-              <div class="w-10 h-10 bg-green-500 rounded-lg mx-auto mb-2 flex items-center justify-center">
-                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4"/>
-                </svg>
-              </div>
-              <p class="text-sm font-medium text-gray-700">ยืม-คืน</p>
-            </button>
-            
-            <button onclick="showPage('service-requests')" class="p-4 bg-orange-50 hover:bg-orange-100 rounded-xl text-center transition-colors">
-              <div class="w-10 h-10 bg-orange-500 rounded-lg mx-auto mb-2 flex items-center justify-center">
-                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
-                </svg>
-              </div>
-              <p class="text-sm font-medium text-gray-700">คำขอบริการ</p>
-            </button>
-            
-            <button onclick="showPage('audit')" class="p-4 bg-gray-100 hover:bg-gray-200 rounded-xl text-center transition-colors">
-              <div class="w-10 h-10 bg-gray-500 rounded-lg mx-auto mb-2 flex items-center justify-center">
-                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-                </svg>
-              </div>
-              <p class="text-sm font-medium text-gray-700">ประวัติ</p>
-            </button>
-          </div>
-        </div>
-
-        <!-- System Info -->
-        <div class="bg-white rounded-xl shadow-sm p-6">
-          <h2 class="text-lg font-semibold text-gray-800 mb-4">ข้อมูลระบบ</h2>
-          <div class="space-y-3 text-sm">
-            <div class="flex justify-between">
-              <span class="text-gray-500">หมวดหมู่</span>
-              <span class="font-medium text-gray-700" id="statCategories">-</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-gray-500">แผนก</span>
-              <span class="font-medium text-gray-700" id="statDepartments">-</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-gray-500">ตำแหน่งที่ตั้ง</span>
-              <span class="font-medium text-gray-700" id="statLocations">-</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-gray-500">ผู้ใช้งาน</span>
-              <span class="font-medium text-gray-700" id="statUsers">-</span>
-            </div>
-          </div>
-        </div>
-
-      </div>
+      <div class="flex justify-end gap-3 p-4 border-t bg-gray-50"><button onclick="closeAssetModal()" class="px-4 py-2 border rounded-lg hover:bg-gray-100">ยกเลิก</button><button onclick="saveAsset()" class="btn-primary px-4 py-2 text-white rounded-lg">บันทึก</button></div>
     </div>
   </div>
 
-  <script>
-    const API_URL = 'http://192.168.0.248:3000/api';
-    let currentUser = null;
+  <!-- Service Request Modal -->
+  <div id="serviceModal" class="modal fixed inset-0 bg-black/50 items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b"><h2 class="text-lg font-semibold" id="serviceModalTitle">สร้างใบคำขอรับบริการ</h2><button onclick="closeServiceModal()" class="text-gray-400 hover:text-gray-600">✕</button></div>
+      <div class="p-4 overflow-y-auto max-h-[calc(90vh-140px)]">
+        <form id="serviceForm" class="space-y-4">
+          <input type="hidden" id="serviceId">
+          <div><label class="block text-sm font-medium text-gray-700 mb-1">เรื่อง *</label><input type="text" id="serviceSubject" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" required></div>
+          <div><label class="block text-sm font-medium text-gray-700 mb-1">รายละเอียด</label><textarea id="serviceDesc" rows="3" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500"></textarea></div>
+          <div class="grid grid-cols-2 gap-4">
+            <div><label class="block text-sm font-medium text-gray-700 mb-1">ประเภท</label><select id="serviceCategory" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500"><option value="">เลือกประเภท</option></select></div>
+            <div><label class="block text-sm font-medium text-gray-700 mb-1">ความสำคัญ</label><select id="servicePriority" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500"><option value="LOW">ต่ำ</option><option value="NORMAL" selected>ปกติ</option><option value="HIGH">สูง</option><option value="URGENT">ด่วน</option></select></div>
+          </div>
+          <div><label class="block text-sm font-medium text-gray-700 mb-1">รหัสสินทรัพย์ (ถ้ามี)</label><input type="number" id="serviceAsset" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" placeholder="Optional"></div>
+        </form>
+      </div>
+      <div class="flex justify-end gap-3 p-4 border-t bg-gray-50"><button onclick="closeServiceModal()" class="px-4 py-2 border rounded-lg hover:bg-gray-100">ยกเลิก</button><button onclick="saveService()" class="btn-primary px-4 py-2 text-white rounded-lg">บันทึก</button></div>
+    </div>
+  </div>
 
-    // Toggle password visibility
-    document.getElementById('togglePassword').addEventListener('click', function() {
-      const passwordInput = document.getElementById('password');
-      passwordInput.type = passwordInput.type === 'password' ? 'text' : 'password';
-    });
+  <!-- Service Detail Modal -->
+  <div id="serviceDetailModal" class="modal fixed inset-0 bg-black/50 items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl shadow-xl w-full max-w-lg max-h-[90vh] overflow-hidden">
+      <div class="flex items-center justify-between p-4 border-b"><h2 class="text-lg font-semibold">รายละเอียด</h2><button onclick="closeServiceDetailModal()" class="text-gray-400 hover:text-gray-600">✕</button></div>
+      <div class="p-4 overflow-y-auto max-h-[calc(90vh-140px)]" id="serviceDetailContent"></div>
+      <div class="flex justify-end gap-3 p-4 border-t bg-gray-50"><button onclick="closeServiceDetailModal()" class="px-4 py-2 border rounded-lg hover:bg-gray-100">ปิด</button></div>
+    </div>
+  </div>
 
-    // Check if logged in
-    function checkAuth() {
-      const token = localStorage.getItem('token');
-      const userStr = localStorage.getItem('user');
-      if (token && userStr) {
-        currentUser = JSON.parse(userStr);
-        showDashboard();
-      } else {
-        showLogin();
-      }
-    }
+<script>
+const API_URL = 'http://192.168.0.248:3000/api';
+let currentUser = null, currentPage = 'dashboard';
+let assets = [], categories = [], departments = [], locations = [];
+let pageSize = 10, filterCompany = '', allCompanies = [], searchValue = '', currentPageNum = 1;
 
-    // Show login page
-    function showLogin() {
-      document.getElementById('loginPage').classList.remove('hidden');
-      document.getElementById('dashboardPage').classList.add('hidden');
-    }
+function checkAuth() {
+  const token = localStorage.getItem('token'), userStr = localStorage.getItem('user');
+  if (token && userStr) {
+    currentUser = JSON.parse(userStr);
+    document.getElementById('loginPage').classList.add('hidden');
+    document.getElementById('appPage').classList.remove('hidden');
+    document.getElementById('userDisplay').textContent = currentUser.username;
+    document.getElementById('sidebarUsername').textContent = currentUser.username;
+    document.getElementById('sidebarRole').textContent = currentUser.role || 'USER';
+    loadStats();
+    loadDashboard();
+  } else {
+    document.getElementById('loginPage').classList.remove('hidden');
+    document.getElementById('appPage').classList.add('hidden');
+  }
+}
 
-    // Show dashboard
-    function showDashboard() {
-      document.getElementById('loginPage').classList.add('hidden');
-      document.getElementById('dashboardPage').classList.remove('hidden');
-      document.getElementById('userName').textContent = currentUser.username;
-      document.getElementById('userRole').textContent = getRoleName(currentUser.role);
-      loadStats();
-    }
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
 
-    // Get role name
-    function getRoleName(role) {
-      const roles = {
-        'ADMIN': 'ผู้ดูแลระบบ',
-        'ASSET_MANAGER': 'ผู้จัดการสินทรัพย์',
-        'IT_TECHNICIAN': 'ช่าง IT',
-        'USER': 'ผู้ใช้งาน'
-      };
-      return roles[role] || role;
-    }
+function logout() { localStorage.removeItem('token'); localStorage.removeItem('user'); location.reload(); }
 
-    // Load stats
-    async function loadStats() {
-      try {
-        const token = localStorage.getItem('token');
-        const res = await fetch(API_URL + '/stats', {
-          headers: { 'Authorization': 'Bearer ' + token }
-        });
-        if (!res.ok) throw new Error('Failed to load stats');
-        const data = await res.json();
-        
-        document.getElementById('statAssets').textContent = data.assets || 0;
-        document.getElementById('statAvailable').textContent = data.availableAssets || 0;
-        document.getElementById('statOnLoan').textContent = data.onLoanAssets || 0;
-        document.getElementById('statLoans').textContent = data.loans || 0;
-        document.getElementById('statBorrowed').textContent = data.borrowedLoans || 0;
-        document.getElementById('statServiceRequests').textContent = data.serviceRequests || 0;
-        document.getElementById('statPending').textContent = data.pendingRequests || 0;
-        document.getElementById('statEmployees').textContent = data.employees || 0;
-        document.getElementById('statCategories').textContent = data.categories || 0;
-        document.getElementById('statDepartments').textContent = data.departments || 0;
-        document.getElementById('statLocations').textContent = data.locations || 0;
-        document.getElementById('statUsers').textContent = data.users || 0;
-      } catch (err) {
-        console.error('Error loading stats:', err);
-      }
-    }
+function navigateTo(page) {
+  currentPage = page;
+  document.querySelectorAll('.sidebar-item').forEach(i => { i.classList.remove('active'); if (i.dataset.page === page) i.classList.add('active'); });
+  document.getElementById('sidebar').classList.remove('open');
+  switch(page) {
+    case 'dashboard': loadDashboard(); break;
+    case 'assets': loadAssets(); break;
+    case 'loans': loadLoans(); break;
+    case 'services': loadServices(); break;
+    case 'reports': loadReports(); break;
+    case 'employees': loadEmployees(); break;
+    case 'categories': loadCategories(); break;
+    case 'settings': loadSettings(); break;
+  }
+}
 
-    // Logout
-    function logout() {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-      currentUser = null;
-      showLogin();
-    }
+async function loadStats() {
+  const t = localStorage.getItem('token');
+  try {
+    const r = await fetch(API_URL + '/stats', { headers: { 'Authorization': 'Bearer ' + t } }), d = await r.json();
+    if (d.unassignedAssets > 0) { const b = document.getElementById('assetsBadge'); b.textContent = d.unassignedAssets; b.classList.remove('hidden'); }
+    if (d.pendingService > 0) { const b = document.getElementById('servicesBadge'); b.textContent = d.pendingService; b.classList.remove('hidden'); }
+  } catch(e) {}
+}
 
-    // Show page (placeholder for navigation)
-    function showPage(page) {
-      alert('หน้า ' + page + ' กำลังจะมาเร็วๆ นี้');
-    }
+document.getElementById('loginForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const u = document.getElementById('username').value.trim(), p = document.getElementById('password').value;
+  try {
+    const r = await fetch(API_URL + '/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: u, password: p }) }), d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Login failed');
+    localStorage.setItem('token', d.token);
+    localStorage.setItem('user', JSON.stringify(d.user));
+    location.reload();
+  } catch(err) { document.getElementById('errorMessage').textContent = err.message; document.getElementById('errorMessage').classList.remove('hidden'); }
+});
 
-    // Handle login
-    document.getElementById('loginForm').addEventListener('submit', async function(e) {
-      e.preventDefault();
-      
-      const username = document.getElementById('username').value.trim();
-      const password = document.getElementById('password').value;
-      const loginBtn = document.getElementById('loginBtn');
-      const loginText = document.getElementById('loginText');
-      const loading = document.getElementById('loading');
-      const errorMessage = document.getElementById('errorMessage');
-      
-      errorMessage.classList.add('hidden');
-      loginBtn.disabled = true;
-      loginText.textContent = 'กำลังเข้าสู่ระบบ...';
-      loading.classList.add('active');
-      
-      try {
-        const res = await fetch(API_URL + '/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username, password })
-        });
-        
-        const data = await res.json();
-        
-        if (!res.ok) {
-          throw new Error(data.error || 'เข้าสู่ระบบไม่สำเร็จ');
-        }
-        
-        localStorage.setItem('token', data.token);
-        localStorage.setItem('user', JSON.stringify(data.user));
-        currentUser = data.user;
-        
-        showDashboard();
-        
-      } catch (err) {
-        errorMessage.textContent = err.message;
-        errorMessage.classList.remove('hidden');
-        loginBtn.disabled = false;
-        loginText.textContent = 'เข้าสู่ระบบ';
-        loading.classList.remove('active');
-      }
-    });
+async function loadDashboard() {
+  document.getElementById('pageTitle').textContent = 'Dashboard';
+  const t = localStorage.getItem('token'), r = await fetch(API_URL + '/stats', { headers: { 'Authorization': 'Bearer ' + t } }), d = await r.json();
+  document.getElementById('pageContent').innerHTML = `
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+      <div class="bg-white rounded-xl p-6 shadow-sm border-l-4 border-blue-500 cursor-pointer hover:shadow-md transition-shadow" onclick="navigateTo('assets')"><p class="text-sm text-gray-500 mb-1">สินทรัพย์ทั้งหมด</p><p class="text-3xl font-bold text-gray-800">${d.assets||0}</p><p class="text-sm text-green-600 mt-2">พร้อมใช้: ${d.assetsByStatus?.available||0}</p></div>
+      <div class="bg-white rounded-xl p-6 shadow-sm border-l-4 border-green-500 cursor-pointer hover:shadow-md transition-shadow" onclick="navigateTo('loans')"><p class="text-sm text-gray-500 mb-1">รายการยืม-คืน</p><p class="text-3xl font-bold text-gray-800">${d.loans||0}</p><p class="text-sm text-green-600 mt-2">กำลังยืม: ${d.activeLoans||0}</p></div>
+      <div class="bg-white rounded-xl p-6 shadow-sm border-l-4 border-orange-500 cursor-pointer hover:shadow-md transition-shadow" onclick="navigateTo('services')"><p class="text-sm text-gray-500 mb-1">คำขอบริการ</p><p class="text-3xl font-bold text-gray-800">${d.serviceRequests||0}</p><p class="text-sm text-orange-600 mt-2">รอดำเนินการ: ${d.pendingService||0}</p></div>
+      <div class="bg-white rounded-xl p-6 shadow-sm border-l-4 border-purple-500 cursor-pointer hover:shadow-md transition-shadow" onclick="navigateTo('employees')"><p class="text-sm text-gray-500 mb-1">พนักงาน</p><p class="text-3xl font-bold text-gray-800">${d.employees||0}</p></div>
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-2 bg-white rounded-xl p-6 shadow-sm"><h2 class="text-lg font-semibold mb-4">สินทรัพย์ตามบริษัท</h2><div class="space-y-4">${(d.assetsByCompany||[]).map(c=>`<div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg"><span class="font-medium">${c.company||'ไม่ระบุ'}</span><span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full">${c.count} รายการ</span></div>`).join('')}</div></div>
+      <div class="bg-white rounded-xl p-6 shadow-sm"><h2 class="text-lg font-semibold mb-4">ข้อมูลระบบ</h2><div class="space-y-3 text-sm"><div class="flex justify-between"><span class="text-gray-500">หมวดหมู่</span><span class="font-medium">${d.categories||0}</span></div><div class="flex justify-between"><span class="text-gray-500">แผนก</span><span class="font-medium">${d.departments||0}</span></div><div class="flex justify-between"><span class="text-gray-500">ตำแหน่งที่ตั้ง</span><span class="font-medium">${d.locations||0}</span></div><div class="flex justify-between"><span class="text-gray-500">ผู้ใช้งาน</span><span class="font-medium">${d.users||0}</span></div></div></div>
+    </div>`;
+}
 
-    // Initialize
-    checkAuth();
-  </script>
+async function loadAssets() {
+  document.getElementById('pageTitle').textContent = 'สินทรัพย์';
+  const t = localStorage.getItem('token');
+  try {
+    const [ar,cr,dr,lr] = await Promise.all([fetch(API_URL+'/assets',{headers:{'Authorization':'Bearer '+t}}),fetch(API_URL+'/categories',{headers:{'Authorization':'Bearer '+t}}),fetch(API_URL+'/departments',{headers:{'Authorization':'Bearer '+t}}),fetch(API_URL+'/locations',{headers:{'Authorization':'Bearer '+t}})]);
+    assets = await ar.json(); categories = await cr.json(); departments = await dr.json(); locations = await lr.json();
+    allCompanies = [...new Set(assets.map(a=>a.company).filter(Boolean))];
+    document.getElementById('assetCategory').innerHTML = '<option value="">เลือกหมวดหมู่</option>' + categories.map(c=>'<option value="'+c.id+'">'+c.name+'</option>').join('');
+    document.getElementById('assetDepartment').innerHTML = '<option value="">เลือกแผนก</option>' + departments.map(d=>'<option value="'+d.id+'">'+d.name+'</option>').join('');
+    document.getElementById('assetLocation').innerHTML = '<option value="">เลือกตำแหน่งที่ตั้ง</option>' + locations.map(l=>'<option value="'+l.id+'">'+l.name+'</option>').join('');
+    currentPageNum = 1; renderAssets();
+  } catch(err) { document.getElementById('pageContent').innerHTML = '<div class="text-red-500">เกิดข้อผิดพลาด: '+err.message+'</div>'; }
+}
+
+function renderAssets() {
+  const si = document.getElementById('searchInput'); const cp = si ? si.selectionStart : 0;
+  if (si) searchValue = si.value;
+  const s = searchValue.toLowerCase();
+  const f = assets.filter(a => { const ms = (a.assetCode||'').toLowerCase().includes(s) || (a.assetName||'').toLowerCase().includes(s); const mc = !filterCompany || a.company === filterCompany; return ms && mc; });
+  const t = f.length, tp = Math.ceil(t/pageSize)||1, st = (currentPageNum-1)*pageSize, pd = f.slice(st, st+pageSize);
+  const sl = {'AVAILABLE':'พร้อมใช้','ON_LOAN':'ถูกยืม','UNDER_REPAIR':'กำลังซ่อม','RETIRED':'ตัดออก'};
+  const sc = {'AVAILABLE':'bg-green-100 text-green-700','ON_LOAN':'bg-yellow-100 text-yellow-700','UNDER_REPAIR':'bg-orange-100 text-orange-700','RETIRED':'bg-gray-100 text-gray-700'};
+  document.getElementById('pageContent').innerHTML = `<div class="bg-white rounded-xl shadow-sm"><div class="p-4 border-b flex items-center justify-between flex-wrap gap-4"><div class="flex items-center gap-4 flex-wrap"><select id="companyFilter" onchange="filterCompany=this.value;currentPageNum=1;renderAssets()" class="px-3 py-2 border rounded-lg text-sm"><option value="">ทั้งหมด</option>${allCompanies.map(c=>`<option value="${c}">${c}</option>`).join('')}</select><input type="text" id="searchInput" placeholder="ค้นหาสินทรัพย์..." class="px-4 py-2 border rounded-lg focus:outline-none focus:border-blue-500" value="${searchValue}" oninput="renderAssets()"><select id="pageSizeSelect" onchange="pageSize=parseInt(this.value);currentPageNum=1;renderAssets()" class="px-3 py-2 border rounded-lg text-sm"><option value="10" ${pageSize==10?'selected':''}>10 รายการ</option><option value="25" ${pageSize==25?'selected':''}>25 รายการ</option><option value="50" ${pageSize==50?'selected':''}>50 รายการ</option><option value="100" ${pageSize==100?'selected':''}>100 รายการ</option></select><button onclick="openAssetModal()" class="btn-success px-4 py-2 text-white rounded-lg">+ เพิ่มสินทรัพย์</button></div></div><div class="overflow-x-auto"><table class="w-full"><thead class="bg-gray-50"><tr><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">รหัส</th><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ชื่อ</th><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">หมวดหมู่</th><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">สถานะ</th><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ตำแหน่ง</th><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">บริษัท</th><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">จัดการ</th></tr></thead><tbody class="divide-y divide-gray-200">${pd.length===0?'<tr><td colspan="7" class="px-4 py-8 text-center text-gray-500">ไม่พบข้อมูล</td></tr>':pd.map(a=>`<tr class="hover:bg-gray-50"><td class="px-4 py-3 font-mono text-sm" title="${a.assetCode||''}">${a.assetCode||'-'}</td><td class="px-4 py-3" title="${a.assetName||''}">${a.assetName||'-'}</td><td class="px-4 py-3" title="${a.category?.name||''}">${a.category?.name||'-'}</td><td class="px-4 py-3"><span class="px-2 py-1 text-xs rounded-full ${sc[a.status]||'bg-gray-100 text-gray-700'}">${sl[a.status]||a.status||'-'}</span></td><td class="px-4 py-3" title="${a.location?.name||''}">${a.location?.name||'-'}</td><td class="px-4 py-3" title="${a.company||''}">${a.company||'-'}</td><td class="px-4 py-3"><button onclick="editAsset(${a.id})" class="p-1.5 text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 rounded" title="แก้ไข"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></button><button onclick="deleteAsset(${a.id})" class="p-1.5 text-red-600 hover:text-red-800 hover:bg-red-50 rounded" title="ลบ"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button></td></tr>`).join('')}</tbody></table></div><div class="p-4 border-t flex items-center justify-between flex-wrap gap-4"><span class="text-sm text-gray-500">แสดง ${st+1}-${Math.min(st+pageSize,t)} จาก ${t} รายการ</span><div class="flex gap-2"><button onclick="currentPageNum=1;renderAssets()" ${currentPageNum==1?'disabled':''} class="px-3 py-1 border rounded-lg hover:bg-gray-100 disabled:opacity-50">«</button><button onclick="currentPageNum--;renderAssets()" ${currentPageNum==1?'disabled':''} class="px-3 py-1 border rounded-lg hover:bg-gray-100 disabled:opacity-50">‹</button><span class="px-3 py-1">หน้า ${currentPageNum}/${tp}</span><button onclick="currentPageNum++;renderAssets()" ${currentPageNum>=tp?'disabled':''} class="px-3 py-1 border rounded-lg hover:bg-gray-100 disabled:opacity-50">›</button><button onclick="currentPageNum=tp;renderAssets()" ${currentPageNum>=tp?'disabled':''} class="px-3 py-1 border rounded-lg hover:bg-gray-100 disabled:opacity-50">»</button></div></div></div>`;
+  setTimeout(() => { const inp = document.getElementById('searchInput'); if (inp) { inp.focus(); inp.setSelectionRange(cp, cp); } const co = document.getElementById('companyFilter'); if (co) co.value = filterCompany; }, 0);
+}
+
+function openAssetModal(asset) {
+  document.getElementById('assetModal').classList.add('active'); document.getElementById('assetId').value = asset?.id || ''; document.getElementById('assetCode').value = asset?.assetCode || ''; document.getElementById('assetName').value = asset?.assetName || ''; document.getElementById('assetCategory').value = asset?.categoryId || ''; document.getElementById('assetStatus').value = asset?.status || 'AVAILABLE'; document.getElementById('assetCompany').value = asset?.company || ''; document.getElementById('assetDepartment').value = asset?.departmentId || ''; document.getElementById('assetLocation').value = asset?.locationId || ''; document.getElementById('assetNotes').value = asset?.notes || ''; document.getElementById('assetModalTitle').textContent = asset ? 'แก้ไขสินทรัพย์' : 'เพิ่มสินทรัพย์';
+}
+
+function closeAssetModal() { document.getElementById('assetModal').classList.remove('active'); }
+
+async function saveAsset() {
+  const id = document.getElementById('assetId').value; const data = { assetCode: document.getElementById('assetCode').value, assetName: document.getElementById('assetName').value, categoryId: document.getElementById('assetCategory').value||null, status: document.getElementById('assetStatus').value, company: document.getElementById('assetCompany').value||null, departmentId: document.getElementById('assetDepartment').value||null, locationId: document.getElementById('assetLocation').value||null, notes: document.getElementById('assetNotes').value||null }; const t = localStorage.getItem('token'); await fetch(id ? API_URL+'/assets/'+id : API_URL+'/assets', { method: id?'PUT':'POST', headers:{'Content-Type':'application/json','Authorization':'Bearer '+t}, body: JSON.stringify(data) }); closeAssetModal(); loadAssets();
+}
+
+function editAsset(id) { const a = assets.find(x => x.id === id); openAssetModal(a); }
+
+async function deleteAsset(id) { if (!confirm('ต้องการลบสินทรัพย์นี้?')) return; const t = localStorage.getItem('token'); await fetch(API_URL+'/assets/'+id, {method:'DELETE',headers:{'Authorization':'Bearer '+t}}); loadAssets(); }
+
+function loadLoans() { document.getElementById('pageTitle').textContent = 'ยืม-คืน'; document.getElementById('pageContent').innerHTML = '<div class="bg-white rounded-xl p-8 text-center text-gray-500">เร็วๆ นี้ 🔄</div>'; }
+let serviceRequests = [], serviceCategories = [];
+let svcCurrentPage = 1, svcPageSize = 10, svcFilterStatus = '', svcFilterCategory = '';
+
+async function loadServices() {
+  document.getElementById('pageTitle').textContent = 'คำขอบริการ';
+  const t = localStorage.getItem('token');
+  try {
+    const [srRes, scRes] = await Promise.all([
+      fetch(API_URL + '/service-requests', { headers: { 'Authorization': 'Bearer ' + t } }),
+      fetch(API_URL + '/service-categories', { headers: { 'Authorization': 'Bearer ' + t } })
+    ]);
+    serviceRequests = await srRes.json();
+    serviceCategories = await scRes.json();
+    svcCurrentPage = 1;
+    renderServices();
+  } catch (err) { document.getElementById('pageContent').innerHTML = '<div class="text-red-500 p-4">เกิดข้อผิดพลาด: ' + err.message + '</div>'; }
+}
+
+function renderServices() {
+  const filtered = serviceRequests.filter(s => {
+    const matchStatus = !svcFilterStatus || s.status === svcFilterStatus;
+    const matchCat = !svcFilterCategory || s.categoryId?.toString() === svcFilterCategory;
+    return matchStatus && matchCat;
+  });
+  const total = filtered.length, tp = Math.ceil(total / svcPageSize) || 1;
+  const st = (svcCurrentPage - 1) * svcPageSize;
+  const paged = filtered.slice(st, st + svcPageSize);
+  
+  const statusLabels = { 'PENDING': 'รอดำเนินการ', 'WAITING_APPROVAL': 'รออนุมัติ', 'APPROVED': 'อนุมัติแล้ว', 'IN_PROGRESS': 'กำลังดำเนินการ', 'COMPLETED': 'เสร็จแล้ว', 'REJECTED': 'ไม่อนุมัติ', 'CANCELLED': 'ยกเลิก' };
+  const statusColors = { 'PENDING': 'bg-yellow-100 text-yellow-700', 'WAITING_APPROVAL': 'bg-blue-100 text-blue-700', 'APPROVED': 'bg-green-100 text-green-700', 'IN_PROGRESS': 'bg-indigo-100 text-indigo-700', 'COMPLETED': 'bg-gray-100 text-gray-700', 'REJECTED': 'bg-red-100 text-red-700', 'CANCELLED': 'bg-gray-100 text-gray-500' };
+  const priorityLabels = { 'LOW': 'ต่ำ', 'NORMAL': 'ปกติ', 'HIGH': 'สูง', 'URGENT': 'ด่วน' };
+  const priorityColors = { 'LOW': 'bg-gray-100 text-gray-600', 'NORMAL': 'bg-blue-100 text-blue-600', 'HIGH': 'bg-orange-100 text-orange-600', 'URGENT': 'bg-red-100 text-red-600' };
+
+  document.getElementById('pageContent').innerHTML = `
+    <div class="bg-white rounded-xl shadow-sm">
+      <div class="p-4 border-b flex items-center justify-between flex-wrap gap-4">
+        <div class="flex items-center gap-4 flex-wrap">
+          <select id="svcStatusFilter" onchange="svcFilterStatus=this.value;svcCurrentPage=1;renderServices()" class="px-3 py-2 border rounded-lg text-sm">
+            <option value="">ทุกสถานะ</option>
+            <option value="PENDING">รอดำเนินการ</option>
+            <option value="WAITING_APPROVAL">รออนุมัติ</option>
+            <option value="IN_PROGRESS">กำลังดำเนินการ</option>
+            <option value="COMPLETED">เสร็จแล้ว</option>
+            <option value="REJECTED">ไม่อนุมัติ</option>
+          </select>
+          <select id="svcCatFilter" onchange="svcFilterCategory=this.value;svcCurrentPage=1;renderServices()" class="px-3 py-2 border rounded-lg text-sm">
+            <option value="">ทุกประเภท</option>
+            ${serviceCategories.map(c => '<option value="'+c.id+'">'+(c.icon||'')+' '+c.name+'</option>').join('')}
+          </select>
+        </div>
+        <button onclick="openServiceModal()" class="btn-success px-4 py-2 text-white rounded-lg">+ สร้างใบคำขอรับบริการ</button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">เรื่อง</th>
+              <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ผู้ขอ</th>
+              <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">สถานะ</th>
+              <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ความสำคัญ</th>
+              <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ประเภท</th>
+              <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">วันที่</th>
+              <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200">
+            ${paged.length === 0 ? '<tr><td colspan="7" class="px-4 py-8 text-center text-gray-500">ไม่พบข้อมูล</td></tr>' : paged.map(s => `
+              <tr class="hover:bg-gray-50">
+                <td class="px-4 py-3" title="${s.subject||''}">${(s.subject||'-').substring(0,30)}${(s.subject||'').length > 30 ? '...' : ''}</td>
+                <td class="px-4 py-3">${s.requester?.name || '-'}</td>
+                <td class="px-4 py-3"><span class="px-2 py-1 text-xs rounded-full ${statusColors[s.status]||'bg-gray-100 text-gray-700'}">${statusLabels[s.status] || s.status}</span></td>
+                <td class="px-4 py-3"><span class="px-2 py-1 text-xs rounded-full ${priorityColors[s.priority]||'bg-gray-100 text-gray-700'}">${priorityLabels[s.priority] || s.priority}</span></td>
+                <td class="px-4 py-3">${s.category?.name || '-'}</td>
+                <td class="px-4 py-3 text-sm">${s.createdAt ? new Date(s.createdAt).toLocaleDateString('th-TH') : '-'}</td>
+                <td class="px-4 py-3"><button onclick="viewService(${s.id})" class="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded" title="ดูรายละเอียด"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg></button></td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="p-4 border-t flex items-center justify-between flex-wrap gap-4">
+        <span class="text-sm text-gray-500">แสดง ${st+1}-${Math.min(st+svcPageSize,total)} จาก ${total} รายการ</span>
+        <div class="flex gap-2">
+          <button onclick="svcCurrentPage=1;renderServices()" ${svcCurrentPage==1?'disabled':''} class="px-3 py-1 border rounded-lg hover:bg-gray-100 disabled:opacity-50">«</button>
+          <button onclick="svcCurrentPage--;renderServices()" ${svcCurrentPage==1?'disabled':''} class="px-3 py-1 border rounded-lg hover:bg-gray-100 disabled:opacity-50">‹</button>
+          <span class="px-3 py-1">หน้า ${svcCurrentPage}/${tp}</span>
+          <button onclick="svcCurrentPage++;renderServices()" ${svcCurrentPage>=tp?'disabled':''} class="px-3 py-1 border rounded-lg hover:bg-gray-100 disabled:opacity-50">›</button>
+          <button onclick="svcCurrentPage=tp;renderServices()" ${svcCurrentPage>=tp?'disabled':''} class="px-3 py-1 border rounded-lg hover:bg-gray-100 disabled:opacity-50">»</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function openServiceModal() {
+  document.getElementById('serviceModal').classList.add('active');
+  document.getElementById('serviceForm').reset();
+  document.getElementById('serviceId').value = '';
+  document.getElementById('serviceCategory').innerHTML = '<option value="">เลือกประเภท</option>' + serviceCategories.map(c => '<option value="'+c.id+'">'+(c.icon||'')+' '+c.name+'</option>').join('');
+}
+
+function closeServiceModal() { document.getElementById('serviceModal').classList.remove('active'); }
+
+async function saveService() {
+  const id = document.getElementById('serviceId').value;
+  const data = {
+    subject: document.getElementById('serviceSubject').value,
+    description: document.getElementById('serviceDesc').value,
+    categoryId: document.getElementById('serviceCategory').value || null,
+    priority: document.getElementById('servicePriority').value,
+    assetId: document.getElementById('serviceAsset').value || null
+  };
+  const t = localStorage.getItem('token');
+  const method = id ? 'PUT' : 'POST';
+  const url = id ? API_URL+'/service-requests/'+id : API_URL+'/service-requests';
+  await fetch(url, { method, headers: {'Content-Type':'application/json','Authorization':'Bearer '+t}, body: JSON.stringify(data) });
+  closeServiceModal();
+  loadServices();
+}
+
+function viewService(id) {
+  const s = serviceRequests.find(x => x.id === id);
+  if (!s) return;
+  const statusLabels = { 'PENDING': 'รอดำเนินการ', 'WAITING_APPROVAL': 'รออนุมัติ', 'APPROVED': 'อนุมัติแล้ว', 'IN_PROGRESS': 'กำลังดำเนินการ', 'COMPLETED': 'เสร็จแล้ว', 'REJECTED': 'ไม่อนุมัติ', 'CANCELLED': 'ยกเลิก' };
+  document.getElementById('serviceDetailContent').innerHTML = `
+    <div class="space-y-4">
+      <div><label class="text-sm font-medium text-gray-500">เรื่อง</label><p class="mt-1">${s.subject||'-'}</p></div>
+      <div class="grid grid-cols-2 gap-4">
+        <div><label class="text-sm font-medium text-gray-500">ผู้ขอ</label><p class="mt-1">${s.requester?.name||'-'}</p></div>
+        <div><label class="text-sm font-medium text-gray-500">สถานะ</label><p class="mt-1">${statusLabels[s.status]||s.status}</p></div>
+      </div>
+      <div><label class="text-sm font-medium text-gray-500">รายละเอียด</label><p class="mt-1">${s.description||'-'}</p></div>
+      ${s.notes ? '<div><label class="text-sm font-medium text-gray-500">หมายเหตุ</label><p class="mt-1">'+s.notes+'</p></div>' : ''}
+      <div class="text-xs text-gray-400 mt-4">สร้างเมื่อ: ${s.createdAt ? new Date(s.createdAt).toLocaleString('th-TH') : '-'}</div>
+    </div>`;
+  document.getElementById('serviceDetailModal').classList.add('active');
+}
+
+function closeServiceDetailModal() { document.getElementById('serviceDetailModal').classList.remove('active'); }
+function loadReports() { document.getElementById('pageTitle').textContent = 'รายงาน'; document.getElementById('pageContent').innerHTML = '<div class="bg-white rounded-xl p-8 text-center text-gray-500">เร็วๆ นี้ 📊</div>'; }
+function loadEmployees() { document.getElementById('pageTitle').textContent = 'พนักงาน'; document.getElementById('pageContent').innerHTML = '<div class="bg-white rounded-xl p-8 text-center text-gray-500">เร็วๆ นี้ 👥</div>'; }
+function loadCategories() { document.getElementById('pageTitle').textContent = 'หมวดหมู่/แผนก/ที่ตั้ง'; document.getElementById('pageContent').innerHTML = '<div class="bg-white rounded-xl p-8 text-center text-gray-500">เร็วๆ นี้ 🏢</div>'; }
+function loadSettings() { document.getElementById('pageTitle').textContent = 'ตั้งค่า/ผู้ใช้'; document.getElementById('pageContent').innerHTML = '<div class="bg-white rounded-xl p-8 text-center text-gray-500">เร็วๆ นี้ ⚙️</div>'; }
+
+checkAuth();
+</script>
 </body>
 </html>

@@ -90,6 +90,7 @@ model Asset {
   locationId      Int?
   departmentId    Int?
   assignedToId    Int?
+  company         String?
   notes           String?
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
@@ -115,7 +116,6 @@ model Asset {
   taxNo              String?      // เลขที่ใบกำกับภาษี
   description        String?      // รายละเอียด
   mangoStatus        String?      // สถานะลง Mango (ลงแล้ว/ยังไม่ลง)
-  company             String?      // บริษัทในเครือ (STRR/LCB)
   projectNo           String?      // เลขที่โครงการ
 
   category       Category?   @relation(fields: [categoryId], references: [id])

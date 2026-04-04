@@ -445,10 +445,22 @@ function closeImageViewer() {
   document.getElementById('imageViewerModal').classList.remove('active');
 }
 
-function viewService(id) {
+let serviceEmployees = [];
+
+async function viewService(id) {
   const s = serviceRequests.find(x => x.id === id);
   if (!s) return;
   const statusLabels = { 'PENDING': 'รอดำเนินการ', 'WAITING_APPROVAL': 'รออนุมัติ', 'APPROVED': 'อนุมัติแล้ว', 'IN_PROGRESS': 'กำลังดำเนินการ', 'COMPLETED': 'เสร็จแล้ว', 'REJECTED': 'ไม่อนุมัติ', 'CANCELLED': 'ยกเลิก' };
+  const user = JSON.parse(localStorage.getItem('user') || '{}');
+  const isAdmin = ['ADMIN', 'ASSET_MANAGER'].includes(user.role);
+  const isIT = user.role === 'IT_TECHNICIAN';
+  
+  // Load employees for assignment
+  if (serviceEmployees.length === 0) {
+    const t = localStorage.getItem('token');
+    const res = await fetch(API_URL + '/employees', { headers: { 'Authorization': 'Bearer ' + t } });
+    serviceEmployees = await res.json();
+  }
   
   // Build attachments HTML
   let attachmentsHtml = '';
@@ -458,30 +470,77 @@ function viewService(id) {
       attachmentsHtml = '<div><label class="text-sm font-medium text-gray-500">ไฟล์แนบ</label><div class="mt-2 flex flex-wrap gap-2">';
       for (const url of urls) {
         const isImage = url.match(/\.(jpg|jpeg|png|gif)$/i);
-        const filename = url.split('/').pop();
         if (isImage) {
           attachmentsHtml += '<button onclick="showImageViewer(\''+url+'\')" class="w-16 h-16 rounded border overflow-hidden hover:opacity-80"><img src="'+url+'" class="w-full h-full object-cover"></button>';
         } else {
-          attachmentsHtml += '<a href="'+url+'" target="_blank" class="w-16 h-16 rounded border flex flex-col items-center justify-center bg-red-50 hover:bg-red-100"><svg class="w-6 h-6 text-red-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clip-rule="evenodd"/></svg><span class="text-[8px] text-red-600 mt-1">PDF</span></a>';
+          attachmentsHtml += '<a href="'+url+'" download class="w-16 h-16 rounded border flex flex-col items-center justify-center bg-red-50 hover:bg-red-100"><svg class="w-6 h-6 text-red-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clip-rule="evenodd"/></svg><span class="text-[8px] text-red-600 mt-1">PDF</span></a>';
         }
       }
       attachmentsHtml += '</div></div>';
     }
   }
   
+  // Action controls
+  let actionHtml = '<div class="border-t pt-4 mt-4">';
+  
+  // Status change (admin/manager)
+  if (isAdmin) {
+    actionHtml += '<div class="mb-3"><label class="text-sm font-medium text-gray-700">เปลี่ยนสถานะ</label><div class="flex gap-2 mt-1"><select id="newStatus" class="flex-1 px-3 py-2 border rounded-lg"><option value="PENDING" '+(s.status==='PENDING'?'selected':'')+'>รอดำเนินการ</option><option value="APPROVED" '+(s.status==='APPROVED'?'selected':'')+'>อนุมัติ</option><option value="IN_PROGRESS" '+(s.status==='IN_PROGRESS'?'selected':'')+'>กำลังดำเนินการ</option><option value="COMPLETED" '+(s.status==='COMPLETED'?'selected':'')+'>เสร็จแล้ว</option><option value="REJECTED" '+(s.status==='REJECTED'?'selected':'')+'>ไม่อนุมัติ</option></select><button onclick="updateServiceStatus('+s.id+')" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600">บันทึก</button></div></div>';
+    actionHtml += '<div class="mb-3"><label class="text-sm font-medium text-gray-700">มอบหมายให้</label><div class="flex gap-2 mt-1"><select id="assignTo" class="flex-1 px-3 py-2 border rounded-lg"><option value="">-- เลือกผู้รับผิดชอบ --</option>'+serviceEmployees.filter(e => e.user?.role === 'IT_TECHNICIAN').map(e => '<option value="'+e.id+'" '+(s.assignedToId===e.id?'selected':'')+'>'+e.name+'</option>').join('')+'</select><button onclick="assignService('+s.id+')" class="px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600">มอบหมาย</button></div></div>';
+  }
+  
+  // Take this job button (IT technician)
+  if (isIT && s.status !== 'COMPLETED') {
+    actionHtml += '<button onclick="takeServiceJob('+s.id+','+user.employeeId+')" class="w-full px-4 py-2 bg-indigo-500 text-white rounded-lg hover:bg-indigo-600">รับงานนี้</button>';
+  }
+  
+  actionHtml += '</div>';
+  
   document.getElementById('serviceDetailContent').innerHTML = `
     <div class="space-y-4">
-      <div><label class="text-sm font-medium text-gray-500">เรื่อง</label><p class="mt-1">${s.subject||'-'}</p></div>
+      <div><label class="text-sm font-medium text-gray-500">เรื่อง</label><p class="mt-1 font-medium">${s.subject||'-'}</p></div>
       <div class="grid grid-cols-2 gap-4">
         <div><label class="text-sm font-medium text-gray-500">ผู้ขอ</label><p class="mt-1">${s.requester?.name||'-'}</p></div>
-        <div><label class="text-sm font-medium text-gray-500">สถานะ</label><p class="mt-1">${statusLabels[s.status]||s.status}</p></div>
+        <div><label class="text-sm font-medium text-gray-500">สถานะ</label><p class="mt-1"><span class="px-2 py-1 text-xs rounded-full ${s.status==='PENDING'?'bg-yellow-100 text-yellow-700':s.status==='IN_PROGRESS'?'bg-blue-100 text-blue-700':s.status==='COMPLETED'?'bg-green-100 text-green-700':'bg-gray-100 text-gray-700'}">${statusLabels[s.status]||s.status}</span></p></div>
       </div>
+      <div><label class="text-sm font-medium text-gray-500">ผู้รับผิดชอบ</label><p class="mt-1">${s.assignedTo?.name||'-'}</p></div>
       <div><label class="text-sm font-medium text-gray-500">รายละเอียด</label><p class="mt-1">${s.description||'-'}</p></div>
       ${attachmentsHtml}
       ${s.notes ? '<div><label class="text-sm font-medium text-gray-500">หมายเหตุ</label><p class="mt-1">'+s.notes+'</p></div>' : ''}
-      <div class="text-xs text-gray-400 mt-4">สร้างเมื่อ: ${s.createdAt ? new Date(s.createdAt).toLocaleString('th-TH') : '-'}</div>
+      <div class="text-xs text-gray-400">สร้างเมื่อ: ${s.createdAt ? new Date(s.createdAt).toLocaleString('th-TH') : '-'}</div>
+      ${actionHtml}
     </div>`;
   document.getElementById('serviceDetailModal').classList.add('active');
+}
+
+async function updateServiceStatus(id) {
+  const status = document.getElementById('newStatus').value;
+  const t = localStorage.getItem('token');
+  await fetch(API_URL+'/service-requests/'+id, {
+    method: 'PUT', headers: {'Content-Type':'application/json','Authorization':'Bearer '+t},
+    body: JSON.stringify({ status })
+  });
+  loadServices();
+}
+
+async function assignService(id) {
+  const assignedToId = document.getElementById('assignTo').value;
+  if (!assignedToId) return;
+  const t = localStorage.getItem('token');
+  await fetch(API_URL+'/service-requests/'+id, {
+    method: 'PUT', headers: {'Content-Type':'application/json','Authorization':'Bearer '+t},
+    body: JSON.stringify({ assignedToId, status: 'IN_PROGRESS' })
+  });
+  loadServices();
+}
+
+async function takeServiceJob(id, employeeId) {
+  const t = localStorage.getItem('token');
+  await fetch(API_URL+'/service-requests/'+id, {
+    method: 'PUT', headers: {'Content-Type':'application/json','Authorization':'Bearer '+t},
+    body: JSON.stringify({ assignedToId: employeeId, status: 'IN_PROGRESS' })
+  });
+  loadServices();
 }
 
 function closeServiceDetailModal() { document.getElementById('serviceDetailModal').classList.remove('active'); }

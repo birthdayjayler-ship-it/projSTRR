@@ -1,0 +1,268 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  assets      Asset[]
+}
+
+model Department {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  employees   Employee[]
+  assets      Asset[]
+}
+
+model Location {
+  id        Int      @id @default(autoincrement())
+  name      String
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  loansFrom Loan[]   @relation("LoanFromLocation")
+  loansTo   Loan[]   @relation("LoanToLocation")
+  assets    Asset[]
+}
+
+model Employee {
+  id            Int       @id @default(autoincrement())
+  employeeCode  String    @unique
+  name          String
+  email         String    @unique
+  position      String?
+  contact       String?
+  departmentId  Int?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  department    Department? @relation(fields: [departmentId], references: [id])
+  assetsAssigned Asset[]  @relation("AssetAssignedTo")
+  loansBorrower Loan[]    @relation("LoanBorrower")
+  loansOwner   Loan[]    @relation("LoanOwner")
+  serviceRequests ServiceRequest[] @relation("ServiceRequester")
+  serviceAssignedTo ServiceRequest[] @relation("ServiceAssignedTo")
+  serviceApprovedBy ServiceRequest[] @relation("ServiceApprovedBy")
+  user          User?
+}
+
+model User {
+  id            Int       @id @default(autoincrement())
+  username      String    @unique
+  password      String
+  role          UserRole  @default(USER)
+  employeeId    Int?      @unique
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  employee      Employee? @relation(fields: [employeeId], references: [id])
+}
+
+enum UserRole {
+  ADMIN
+  ASSET_MANAGER
+  IT_TECHNICIAN
+  USER
+}
+
+model Asset {
+  id              Int       @id @default(autoincrement())
+  assetCode       String    @unique
+  assetName       String
+  serialNumber    String?
+  categoryId      Int?
+  brand           String?
+  model           String?
+  purchaseDate    DateTime?
+  purchasePrice   Decimal?   @db.Decimal(12,2)
+  warrantyExpiry  DateTime?
+  status          AssetStatus @default(AVAILABLE)
+  locationId      Int?
+  departmentId    Int?
+  assignedToId    Int?
+  notes           String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+  
+  @@index([status])
+  @@index([categoryId])
+  @@index([departmentId])
+  @@index([locationId])
+  @@index([assignedToId])
+  @@index([assetName])
+  @@index([purchaseDate])
+  @@index([createdAt])
+  @@index([company])
+  @@index([projectNo])
+  
+
+  glDate             DateTime?   // วันที่บันทึก GL
+  voucherNo          String?      // เลขที่ใบกำกับ/ใบสำคัญตั้งหนี้
+  poNo               String?      // เลขที่ใบสั่งซื้อ
+  prNo               String?      // เลขที่ใบขอซื้อ
+  vendor             String?      // ร้านค้า/Vendor
+  refCode            String?      // รหัสอ้างอิง
+  taxNo              String?      // เลขที่ใบกำกับภาษี
+  description        String?      // รายละเอียด
+  mangoStatus        String?      // สถานะลง Mango (ลงแล้ว/ยังไม่ลง)
+  company             String?      // บริษัทในเครือ (STRR/LCB)
+  projectNo           String?      // เลขที่โครงการ
+
+  category       Category?   @relation(fields: [categoryId], references: [id])
+  location       Location?   @relation(fields: [locationId], references: [id])
+  department     Department? @relation(fields: [departmentId], references: [id])
+  assignedTo     Employee?   @relation("AssetAssignedTo", fields: [assignedToId], references: [id])
+  loans          Loan[]
+  serviceRequests ServiceRequest[]
+}
+
+enum AssetStatus {
+  AVAILABLE
+  ON_LOAN
+  UNDER_REPAIR
+  RETIRED
+  TRANSFERRED
+  SOLD
+  LOST
+  DAMAGED
+  UNDER_REVIEW
+  NOT_FOUND
+  PENDING_DISPOSAL
+}
+
+model Loan {
+  id                  Int         @id @default(autoincrement())
+  assetId             Int
+  loanType            LoanType
+  borrowerId          Int
+  ownerId             Int
+  fromLocationId      Int
+  toLocationId        Int
+  toCompany           String?
+  purpose             String?
+  loanDate            DateTime
+  expectedReturnDate  DateTime?
+  actualReturnDate    DateTime?
+  status              LoanStatus   @default(BORROWED)
+  notes               String?
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+  
+  asset              Asset       @relation(fields: [assetId], references: [id])
+  borrower           Employee    @relation("LoanBorrower", fields: [borrowerId], references: [id])
+  owner              Employee    @relation("LoanOwner", fields: [ownerId], references: [id])
+  fromLocation       Location    @relation("LoanFromLocation", fields: [fromLocationId], references: [id])
+  toLocation         Location    @relation("LoanToLocation", fields: [toLocationId], references: [id])
+}
+
+enum LoanType {
+  LOAN_OUT
+  LOAN_IN
+}
+
+enum LoanStatus {
+  BORROWED
+  RETURNED
+  OVERDUE
+}
+
+model ServiceRequest {
+  id                   Int            @id @default(autoincrement())
+  requesterId          Int
+  assetId              Int?
+  categoryId            Int?
+  serviceType          ServiceType    @default(OTHER)
+  subject              String
+  description          String
+  status               ServiceStatus  @default(PENDING)
+  priority             Priority       @default(NORMAL)
+  assignedToId         Int?
+  cost                 Decimal?       @db.Decimal(12,2)
+  needApproval         Boolean        @default(false)
+  approvedById         Int?
+  approvedAt           DateTime?
+  approvalNotes        String?
+  completedAt          DateTime?
+  notes                String?
+  externalVendor       String?
+  imageUrls            String?
+  createdAt            DateTime       @default(now())
+  updatedAt            DateTime       @updatedAt
+  
+  asset                Asset?         @relation(fields: [assetId], references: [id])
+  requester            Employee       @relation("ServiceRequester", fields: [requesterId], references: [id])
+  assignedTo           Employee?      @relation("ServiceAssignedTo", fields: [assignedToId], references: [id])
+  approvedBy           Employee?      @relation("ServiceApprovedBy", fields: [approvedById], references: [id])
+  category             ServiceCategory? @relation(fields: [categoryId], references: [id])
+}
+
+model ServiceCategory {
+  id          Int    @id @default(autoincrement())
+  name        String @unique
+  icon        String @default("📋")
+  description String?
+  createdAt   DateTime @default(now())
+  
+  serviceRequests ServiceRequest[]
+}
+
+enum ServiceType {
+  HARDWARE_REPAIR      // ซ่อมอุปกรณ์/เครื่อง
+  SOFTWARE_INSTALL      // ติดตั้งซอฟต์แวร์
+  EMAIL_SETUP          // ตั้งค่า Email
+  NETWORK              // ปัญหาเรื่อง Network/Internet
+  ACCESS_CONTROL       // ขอสิทธิ์เข้าถึง
+  NEW_USER_SETUP       // ตั้งค่าพนักงานใหม่
+  OTHER                // อื่นๆ
+}
+
+enum ServiceStatus {
+  PENDING              // รอดำเนินการ
+  WAITING_APPROVAL     // รออนุมัติ
+  APPROVED             // อนุมัติแล้ว
+  IN_PROGRESS          // กำลังดำเนินการ
+  COMPLETED            // เสร็จแล้ว
+  CANCELLED            // ยกเลิก
+  REJECTED             // ไม่อนุมัติ
+}
+
+enum Priority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+model AssetCount {
+  id            Int      @id @default(autoincrement())
+  assetId       Int
+  countDate     DateTime
+  countedById   Int
+  status        String   // VERIFIED, DISCREPANCY
+  notes         String?
+  details       Json?    // รายละเอียดการตรวจนับ
+  createdAt     DateTime @default(now())
+}
+
+model AuditLog {
+  id          Int      @id @default(autoincrement())
+  tableName   String
+  recordId    Int
+  action      String
+  oldValue    Json?
+  newValue    Json?
+  userId      Int?
+  ipAddress   String?
+  description String?
+  timestamp   DateTime @default(now())
+}

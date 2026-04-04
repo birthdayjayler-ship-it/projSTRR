@@ -1,0 +1,2340 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>STRR Engineering - Asset Management</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'IBM Plex Sans Thai', sans-serif; }
+    .fade-in { animation: fadeIn 0.3s ease-in-out; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .sidebar-item:hover { background-color: #e0e7ff; }
+    .sidebar-item.active { background-color: #c7d2fe; color: #4338ca; }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .card { transition: all 0.2s ease; }
+    .btn-primary { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
+    .btn-primary:hover { background: linear-gradient(135deg, #4f46e5, #7c3aed); }
+    /* Table cell text truncation */
+    .table-cell-truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .table-cell-truncate:hover { white-space: normal; overflow: visible; }
+  </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+  <div id="app">
+    <!-- Login Page -->
+    <div id="login-page" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-100 to-purple-100">
+      <div class="bg-white rounded-2xl shadow-xl p-8 w-full max-w-md fade-in">
+        <div class="text-center mb-8">
+          <h1 class="text-3xl font-bold text-indigo-600">STRR Engineering</h1>
+          <p class="text-gray-500 mt-2">ระบบจัดการสินทรัพย์และ IT Services</p>
+        </div>
+        <form id="login-form" class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Username</label>
+            <input type="text" id="login-username" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+            <input type="password" id="login-password" required class="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none">
+          </div>
+          <button type="submit" class="w-full btn-primary text-white py-2 rounded-lg font-medium hover:shadow-lg transition">เข้าสู่ระบบ</button>
+        </form>
+        <div id="login-error" class="hidden mt-4 p-3 bg-red-100 text-red-700 rounded-lg text-sm"></div>
+      </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="main-app" class="hidden">
+      <aside id="sidebar" class="fixed left-0 top-0 h-full w-64 bg-white shadow-lg z-30 transform -translate-x-full lg:translate-x-0 transition-transform">
+        <div class="p-6 border-b">
+          <h1 class="text-xl font-bold text-indigo-600">STRR Engineering</h1>
+          <p class="text-xs text-gray-500">Asset Management</p>
+        </div>
+        <nav class="mt-4 overflow-y-auto">
+          <!-- Dashboard -->
+          <a href="#" data-page="dashboard" class="sidebar-item active flex items-center px-6 py-3 text-gray-700">
+            <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+            <span>Dashboard</span>
+          </a>
+
+          <!-- กลุ่ม: จัดการสินทรัพย์ -->
+          <div class="accordion-group">
+            <button onclick="toggleAccordion('acc-assets')" class="w-full flex items-center justify-between px-6 py-3 text-gray-600 hover:bg-gray-100 font-medium text-sm">
+              <div class="flex items-center">
+                <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                <span>สินทรัพย์</span>
+              </div>
+              <svg id="acc-assets-icon" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </button>
+            <div id="acc-assets" class="accordion-content hidden bg-gray-50">
+              <a href="#" data-page="assets" class="sidebar-item flex items-center pl-12 pr-6 py-2 text-gray-600 text-sm">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+                รายการสินทรัพย์
+              </a>
+              <a href="#" data-page="categories" id="nav-categories" class="sidebar-item flex items-center pl-12 pr-6 py-2 text-gray-600 text-sm">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a4 4 0 014-4z"></path></svg>
+                ประเภทสินทรัพย์
+              </a>
+              <a href="#" onclick="showEmployeeModal(); return false;" class="sidebar-item flex items-center pl-12 pr-6 py-2 text-gray-600 text-sm">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                ผู้ถือครอง
+              </a>
+              <a href="#" onclick="showLocationModal(); return false;" class="sidebar-item flex items-center pl-12 pr-6 py-2 text-gray-600 text-sm">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                ตำแหน่งที่ตั้ง
+              </a>
+            </div>
+          </div>
+
+          <!-- ยืม-คืน -->
+          <a href="#" data-page="loans" class="sidebar-item flex items-center px-6 py-3 text-gray-700">
+            <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path></svg>
+            <span>ยืม-คืน</span>
+          </a>
+
+          <!-- กลุ่ม: บริการ IT -->
+          <div class="accordion-group">
+            <button onclick="toggleAccordion('acc-service')" class="w-full flex items-center justify-between px-6 py-3 text-gray-600 hover:bg-gray-100 font-medium text-sm">
+              <div class="flex items-center">
+                <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                <span>บริการ IT</span>
+              </div>
+              <svg id="acc-service-icon" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </button>
+            <div id="acc-service" class="accordion-content hidden bg-gray-50">
+              <a href="#" data-page="repairs" class="sidebar-item flex items-center pl-12 pr-6 py-2 text-gray-600 text-sm">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+                ขอรับบริการ IT
+              </a>
+              <a href="#" onclick="showServiceCategoryModal(); return false;" class="sidebar-item flex items-center pl-12 pr-6 py-2 text-gray-600 text-sm">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h4"></path></svg>
+                ประเภทบริการ
+              </a>
+            </div>
+          </div>
+
+          <!-- กลุ่ม: จัดการระบบ (ADMIN) -->
+          <div class="accordion-group" id="nav-admin-group">
+            <button onclick="toggleAccordion('acc-admin')" class="w-full flex items-center justify-between px-6 py-3 text-gray-600 hover:bg-gray-100 font-medium text-sm">
+              <div class="flex items-center">
+                <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                <span>จัดการระบบ</span>
+              </div>
+              <svg id="acc-admin-icon" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+            </button>
+            <div id="acc-admin" class="accordion-content hidden bg-gray-50">
+              <a href="#" data-page="departments" class="sidebar-item flex items-center pl-12 pr-6 py-2 text-gray-600 text-sm">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+                จัดการแผนก
+              </a>
+              <a href="#" data-page="users" id="nav-users" class="sidebar-item flex items-center pl-12 pr-6 py-2 text-gray-600 text-sm">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                ผู้ใช้งาน
+              </a>
+              <a href="#" data-page="audit" id="nav-audit" class="sidebar-item flex items-center pl-12 pr-6 py-2 text-gray-600 text-sm">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                Audit Log
+              </a>
+            </div>
+          </div>
+
+          <!-- รายงาน -->
+          <a href="#" data-page="reports" class="sidebar-item flex items-center px-6 py-3 text-gray-700">
+            <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+            <span>รายงาน</span>
+          </a>
+        </nav>
+        <div class="absolute bottom-0 left-0 right-0 p-4 border-t">
+          <button id="btn-logout" class="w-full flex items-center px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">
+            <svg class="w-5 h-5 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+            <span>ออกจากระบบ</span>
+          </button>
+        </div>
+      </aside>
+
+      <main class="lg:ml-64 min-h-screen">
+        <header class="bg-white shadow-sm sticky top-0 z-20">
+          <div class="flex items-center justify-between px-6 py-4">
+            <button id="btn-toggle-sidebar" class="lg:hidden p-2 rounded-lg hover:bg-gray-100">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+            </button>
+            <h2 id="page-title" class="text-xl font-semibold text-gray-800">Dashboard</h2>
+            <div class="flex items-center space-x-4">
+              <div class="flex items-center cursor-pointer hover:bg-gray-100 rounded-lg px-2 py-1" onclick="showProfile()">
+                <span id="user-name" class="text-sm font-medium text-gray-700 mr-2"></span>
+                <div class="w-8 h-8 bg-indigo-100 rounded-full flex items-center justify-center text-indigo-600 font-semibold" id="user-avatar"></div>
+              </div>
+            </div>
+          </div>
+        </header>
+        <div id="page-content" class="p-6 fade-in"></div>
+      </main>
+    </div>
+
+    <!-- Modal -->
+    <div id="modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center p-4">
+      <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div class="p-6 border-b flex justify-between items-center">
+          <h3 id="modal-title" class="text-lg font-semibold"></h3>
+          <button id="modal-close" class="p-2 hover:bg-gray-100 rounded-lg text-2xl">&times;</button>
+        </div>
+        <div id="modal-content" class="p-6"></div>
+        <div id="modal-footer" class="p-4 border-t flex justify-end space-x-3"></div>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-4 right-4 z-50 hidden">
+      <div class="bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg"></div>
+    </div>
+  </div>
+
+<script>
+const API_URL = 'http://192.168.0.248:3000/api';
+let currentUser = null;
+let currentPage = 'dashboard';
+let assetChart = null;
+let assets = [], loans = [], repairs = [], categories = [], departments = [], locations = [], employees = [];
+
+function toggleAccordion(id) {
+  const content = document.getElementById(id);
+  const icon = document.getElementById(id + '-icon');
+  if (content.classList.contains('hidden')) {
+    content.classList.remove('hidden');
+    if (icon) icon.style.transform = 'rotate(180deg)';
+  } else {
+    content.classList.add('hidden');
+    if (icon) icon.style.transform = 'rotate(0deg)';
+  }
+}
+
+function getToken() { return localStorage.getItem('token'); }
+function setToken(t) { localStorage.setItem('token', t); }
+function clearToken() { localStorage.removeItem('token'); }
+
+async function api(endpoint, method = 'GET', body = null) {
+  const headers = { 'Content-Type': 'application/json' };
+  const token = getToken();
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  const opts = { method, headers };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(API_URL + endpoint, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'API Error');
+  return data;
+}
+
+function showToast(msg, type = 'success') {
+  const toast = document.getElementById('toast');
+  toast.querySelector('div').textContent = msg;
+  toast.querySelector('div').className = (type === 'success' ? 'bg-green-500' : 'bg-red-500') + ' text-white px-6 py-3 rounded-lg shadow-lg';
+  toast.classList.remove('hidden');
+  setTimeout(() => toast.classList.add('hidden'), 3000);
+}
+
+function showModal(title, content, footer = '') {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-content').innerHTML = content;
+  document.getElementById('modal-footer').innerHTML = footer;
+  document.getElementById('modal').classList.remove('hidden');
+}
+function hideModal() { document.getElementById('modal').classList.add('hidden'); }
+document.getElementById('modal-close').onclick = hideModal;
+document.getElementById('modal').onclick = (e) => { if (e.target === e.currentTarget) hideModal(); };
+
+function showImagePreview(imgSrc) {
+  const content = '<div class="text-center"><img src="' + imgSrc + '" class="max-w-full max-h-[70vh] rounded-lg"></div>';
+  const footer = '<button onclick="hideModal()" class="px-6 py-2 border rounded-lg">ปิด</button>';
+  showModal('ดูรูปภาพ', content, footer);
+}
+
+document.getElementById('login-form').onsubmit = async (e) => {
+  e.preventDefault();
+  try {
+    const res = await api('/login', 'POST', { username: document.getElementById('login-username').value, password: document.getElementById('login-password').value });
+    setToken(res.token);
+    currentUser = res.user;
+    document.getElementById('login-page').classList.add('hidden');
+    document.getElementById('main-app').classList.remove('hidden');
+    updateUserDisplay();
+    loadPage('dashboard');
+  } catch (e) {
+    document.getElementById('login-error').textContent = e.message;
+    document.getElementById('login-error').classList.remove('hidden');
+  }
+};
+
+function updateUserDisplay() {
+  const name = currentUser.employee?.name || currentUser.username;
+  document.getElementById('user-name').textContent = name;
+  document.getElementById('user-avatar').textContent = name.charAt(0);
+  if (currentUser.role === 'ADMIN' || currentUser.role === 'ASSET_MANAGER') {
+    document.getElementById('nav-categories').classList.remove('hidden');
+      document.getElementById('nav-audit').classList.remove('hidden');
+    document.getElementById('nav-users').classList.remove('hidden');
+  }
+}
+
+document.getElementById('btn-logout').onclick = () => { clearToken(); location.reload(); };
+document.getElementById('btn-toggle-sidebar').onclick = () => { document.getElementById('sidebar').classList.toggle('-translate-x-full'); };
+
+document.querySelectorAll('.sidebar-item').forEach(item => {
+  item.addEventListener('click', (e) => {
+    e.preventDefault();
+    const customOnclick = item.getAttribute('data-ajax');
+    if (customOnclick) {
+      eval(customOnclick);
+    } else if (item.dataset.page) {
+      document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+      item.classList.add('active');
+      loadPage(item.dataset.page);
+    }
+    // Close sidebar on mobile after clicking
+    if (window.innerWidth < 1024) {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+    }
+  });
+});
+
+async function loadPage(page) {
+  currentPage = page;
+  const titles = { dashboard: 'Dashboard', categories: 'ประเภทสินทรัพย์', assets: 'จัดการสินทรัพย์', loans: 'ยืม-คืนสินทรัพย์', repairs: 'ขอรับบริการ IT', reports: 'รายงาน', audit: 'Audit Log', users: 'จัดการผู้ใช้', departments: 'จัดการแผนก' };
+  document.getElementById('page-title').textContent = titles[page] || page;
+  try {
+    switch(page) {
+      case 'dashboard': await renderDashboard(); break;
+      case 'categories': await renderCategories(); break;
+      case 'assets': await renderAssets(); break;
+      case 'loans': await renderLoans(); break;
+      case 'repairs': await renderServiceRequests(); break;
+      case 'reports': await renderReports(); break;
+      case 'audit': await renderAudit(); break;
+      case 'users': await renderUsers(); break;
+      case 'departments': await renderDepartments(); break;
+    }
+  } catch (e) { document.getElementById('page-content').innerHTML = '<div class="bg-red-100 text-red-700 p-4 rounded-lg">Error: ' + e.message + '</div>'; }
+}
+
+// ============ PROFILE ============
+function showProfile() {
+  const name = currentUser.employee?.name || '';
+  const content = '<div class="space-y-4">' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">ชื่อ-นามสกุล</label><input type="text" id="profile-name" value="' + name + '" class="w-full px-4 py-2 border rounded-lg"></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">Username</label><input type="text" value="' + currentUser.username + '" readonly class="w-full px-4 py-2 border rounded-lg bg-gray-100"></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">Password ปัจจุบัน (ถ้าเปลี่ยน)</label><input type="password" id="profile-curr-pw" class="w-full px-4 py-2 border rounded-lg"></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">Password ใหม่</label><input type="password" id="profile-new-pw" class="w-full px-4 py-2 border rounded-lg"></div>' +
+    '</div>';
+  const footer = '<button onclick="saveProfile()" class="btn-primary text-white px-6 py-2 rounded-lg">บันทึก</button><button onclick="hideModal()" class="px-6 py-2 border rounded-lg">ยกเลิก</button>';
+  showModal('ตั้งค่าโปรไฟล์', content, footer);
+}
+
+async function saveProfile() {
+  const name = document.getElementById('profile-name').value;
+  const currPw = document.getElementById('profile-curr-pw').value;
+  const newPw = document.getElementById('profile-new-pw').value;
+  if (!name) { showToast('กรุณากรอกชื่อ', 'error'); return; }
+  try {
+    await api('/profile', 'PUT', { name: name });
+    if (currPw && newPw) {
+      await api('/profile', 'PUT', { currentPassword: currPw, newPassword: newPw });
+    }
+    if (currentUser.employee) currentUser.employee.name = name;
+    updateUserDisplay();
+    showToast('อัพเดทสำเร็จ');
+    hideModal();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ============ DASHBOARD ============
+async function renderDashboard() {
+  const stats = await api('/stats');
+  const recentServiceRequests = await api('/service-requests');
+  
+  // Get status colors
+  const statusColors = {
+    available: 'bg-green-100 text-green-700',
+    onLoan: 'bg-yellow-100 text-yellow-700',
+    underRepair: 'bg-orange-100 text-orange-700',
+    retired: 'bg-gray-200 text-gray-600',
+    transferred: 'bg-purple-100 text-purple-700',
+    sold: 'bg-blue-100 text-blue-700',
+    lost: 'bg-red-100 text-red-700',
+    damaged: 'bg-red-100 text-red-800',
+    underReview: 'bg-amber-100 text-amber-700',
+    notFound: 'bg-gray-100 text-gray-500'
+  };
+  
+  const statusLabels = {
+    available: 'พร้อมใช้',
+    onLoan: 'ถูกยืม',
+    underRepair: 'กำลังซ่อม',
+    retired: 'ตัดออก',
+    transferred: 'แทงจำหน่าย',
+    sold: 'ขาย',
+    lost: 'สูญหาย',
+    damaged: 'เสีย',
+    underReview: 'ตรวจสอบไม่ได้',
+    notFound: 'หาไม่เจอ'
+  };
+  
+  document.getElementById('page-content').innerHTML = 
+    // Top Stats Row
+    '<div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 mb-6">' +
+    '<div class="bg-white rounded-xl p-4 shadow-sm border-l-4 border-indigo-500"><p class="text-gray-500 text-xs">สินทรัพย์ทั้งหมด</p><p class="text-2xl font-bold">' + stats.assets + '</p></div>' +
+    '<div class="bg-white rounded-xl p-4 shadow-sm border-l-4 border-green-500"><p class="text-gray-500 text-xs">พนักงาน</p><p class="text-2xl font-bold">' + stats.employees + '</p></div>' +
+    '<div class="bg-white rounded-xl p-4 shadow-sm border-l-4 border-teal-500"><p class="text-gray-500 text-xs">ตำแหน่งที่ตั้ง</p><p class="text-2xl font-bold">' + stats.locations + '</p></div>' +
+    '<div class="bg-white rounded-xl p-4 shadow-sm border-l-4 border-purple-500"><p class="text-gray-500 text-xs">แผนก</p><p class="text-2xl font-bold">' + stats.departments + '</p></div>' +
+    '<div class="bg-white rounded-xl p-4 shadow-sm border-l-4 border-yellow-500"><p class="text-gray-500 text-xs">การยืมคืน</p><p class="text-2xl font-bold">' + stats.loans + '</p></div>' +
+    '<div class="bg-white rounded-xl p-4 shadow-sm border-l-4 border-orange-500"><p class="text-gray-500 text-xs">งานบริการ IT</p><p class="text-2xl font-bold">' + stats.serviceRequests + '</p></div>' +
+    '</div>' +
+    
+    // Alert Row - Assets that need attention
+    '<div class="bg-red-50 border border-red-200 rounded-xl p-4 mb-6">' +
+    '<h3 class="font-semibold text-red-700 mb-3">⚠️ สินทรัพย์ที่ต้องจับตา</h3>' +
+    '<div class="grid grid-cols-2 md:grid-cols-4 gap-3">' +
+    '<div class="bg-white rounded-lg p-3 text-center"><p class="text-2xl font-bold text-red-600">' + stats.assetsByStatus.lost + '</p><p class="text-xs text-gray-600">สูญหาย</p></div>' +
+    '<div class="bg-white rounded-lg p-3 text-center"><p class="text-2xl font-bold text-red-600">' + stats.assetsByStatus.notFound + '</p><p class="text-xs text-gray-600">หาไม่เจอ</p></div>' +
+    '<div class="bg-white rounded-lg p-3 text-center"><p class="text-2xl font-bold text-orange-600">' + stats.assetsByStatus.damaged + '</p><p class="text-xs text-gray-600">เสียหาย</p></div>' +
+    '<div class="bg-white rounded-lg p-3 text-center"><p class="text-2xl font-bold text-amber-600">' + stats.assetsByStatus.underReview + '</p><p class="text-xs text-gray-600">ตรวจสอบไม่ได้</p></div>' +
+    '<div class="bg-white rounded-lg p-3 text-center"><p class="text-2xl font-bold text-yellow-600">' + stats.activeLoans + '</p><p class="text-xs text-gray-600">กำลังยืม</p></div>' +
+    '<div class="bg-white rounded-lg p-3 text-center"><p class="text-2xl font-bold text-red-600">' + stats.overdueLoans + '</p><p class="text-xs text-gray-600">เลยกำหนด</p></div>' +
+    '<div class="bg-white rounded-lg p-3 text-center"><p class="text-2xl font-bold text-purple-600">' + stats.assetsByStatus.transferred + '</p><p class="text-xs text-gray-600">แทงจำหน่าย</p></div>' +
+    '<div class="bg-white rounded-lg p-3 text-center"><p class="text-2xl font-bold text-gray-500">' + (stats.unassignedAssets || 0) + '</p><p class="text-xs text-gray-600">ยังไม่มีผู้ถือครอง</p></div>' +
+    '</div></div>' +
+    
+    // Charts Row
+    '<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">' +
+    // Status Chart
+    '<div class="bg-white rounded-xl p-6 shadow-sm"><h3 class="text-lg font-semibold mb-4">สถานะสินทรัพย์</h3><canvas id="assetChart"></canvas></div>' +
+    // Category Chart
+    '<div class="bg-white rounded-xl p-6 shadow-sm"><h3 class="text-lg font-semibold mb-4">ประเภทสินทรัพย์</h3><div class="space-y-2 max-h-64 overflow-y-auto">' +
+    stats.assetsByCategory.map(c => '<div class="flex items-center justify-between p-2 hover:bg-gray-50 rounded"><span class="text-sm truncate flex-1">' + (c.categoryName || 'ไม่ระบุ') + '</span><span class="bg-indigo-100 text-indigo-700 px-2 py-1 rounded-full text-xs font-medium ml-2">' + c.count + '</span></div>').join('') +
+    '</div></div>' +
+    '</div>' +
+    
+    // Company & Location Row
+    '<div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">' +
+    // By Company
+    '<div class="bg-white rounded-xl p-6 shadow-sm"><h3 class="text-lg font-semibold mb-4">สินทรัพย์ตามบริษัท</h3><div class="space-y-2">' +
+    stats.assetsByCompany.map(c => '<div class="flex items-center justify-between p-2 hover:bg-gray-50 rounded"><span class="text-sm">' + (c.company || 'ไม่ระบุ') + '</span><span class="bg-blue-100 text-blue-700 px-2 py-1 rounded-full text-xs font-medium">' + c.count + '</span></div>').join('') +
+    '</div></div>' +
+    // Top Locations
+    '<div class="bg-white rounded-xl p-6 shadow-sm"><h3 class="text-lg font-semibold mb-4">📍 ตำแหน่งที่ตั้ง (Top 5)</h3><div class="space-y-2">' +
+    stats.topLocations.map((l, i) => '<div class="flex items-center justify-between p-2 hover:bg-gray-50 rounded"><span class="flex items-center gap-2"><span class="w-6 h-6 rounded-full bg-teal-100 text-teal-700 text-xs flex items-center justify-center font-medium">' + (i+1) + '</span><span class="text-sm truncate">' + (l.locationName || 'ไม่ระบุ') + '</span></span><span class="bg-teal-100 text-teal-700 px-2 py-1 rounded-full text-xs font-medium">' + l.count + '</span></div>').join('') +
+    '</div></div>' +
+    '</div>' +
+    
+    // Recent Repairs
+    '<div class="bg-white rounded-xl p-6 shadow-sm"><h3 class="text-lg font-semibold mb-4">คำขอบริการล่าสุด</h3><div class="space-y-3">' +
+    (recentServiceRequests.slice(0, 5).length > 0 ? recentServiceRequests.slice(0, 5).map(r => '<div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg"><div><p class="font-medium text-sm">' + (r.subject || 'N/A') + '</p><p class="text-xs text-gray-500">' + (r.requester?.name || 'N/A') + '</p></div><span class="px-2 py-1 text-xs rounded-full ' + (r.status === 'COMPLETED' ? 'bg-green-100 text-green-700' : r.status === 'IN_PROGRESS' ? 'bg-blue-100 text-blue-700' : 'bg-yellow-100 text-yellow-700') + '">' + r.status + '</span></div>').join('') : '<p class="text-gray-500 text-center py-4">ไม่มีคำขอบริการ</p>') +
+    '</div></div>';
+  
+  // Create Status Chart
+  const statusData = stats.assetsByStatus;
+  const statusLabels2 = ['พร้อมใช้', 'ถูกยืม', 'กำลังซ่อม', 'แทงจำหน่าย', 'ขาย', 'สูญหาย', 'เสีย', 'ตรวจสอบไม่ได้', 'หาไม่เจอ'];
+  const statusValues = [statusData.available, statusData.onLoan, statusData.underRepair, statusData.transferred, statusData.sold, statusData.lost, statusData.damaged, statusData.underReview, statusData.notFound];
+  const statusColors2 = ['#22c55e', '#f59e0b', '#f97316', '#a855f7', '#3b82f6', '#ef4444', '#dc2626', '#d97706', '#94a3b8'];
+  
+  const ctx = document.getElementById('assetChart').getContext('2d');
+  if (assetChart) assetChart.destroy();
+  assetChart = new Chart(ctx, { 
+    type: 'doughnut', 
+    data: { 
+      labels: statusLabels2, 
+      datasets: [{ data: statusValues, backgroundColor: statusColors2 }] 
+    }, 
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } } } 
+  });
+}
+
+// ============ ASSETS ============
+async function renderAssets() {
+  [assets, categories, departments, locations, employees] = await Promise.all([api('/assets'), api('/categories'), api('/departments'), api('/locations'), api('/employees')]);
+  assetsPage = 1; // Reset page on reload
+  const isAdmin = currentUser.role === 'ADMIN' || currentUser.role === 'ASSET_MANAGER';
+  document.getElementById('page-content').innerHTML = 
+    '<div class="bg-white rounded-xl shadow-sm p-6 mb-6">' +
+    '<div class="flex flex-col md:flex-row md:items-center justify-between gap-4">' +
+    '<div class="flex-1 grid grid-cols-2 md:grid-cols-4 gap-3">' +
+    '<div class="relative"><input type="text" id="search-assets" placeholder="ค้นหา..." class="px-4 py-2 pr-8 border rounded-lg w-full"><button onclick="clearSearch()" id="clear-search-btn" class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 hidden"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button></div>' +
+    '<select id="filter-category" class="px-4 py-2 border rounded-lg"><option value="">ทุกประเภท</option>' + categories.map(c => '<option value="' + c.id + '">' + c.name + '</option>').join('') + '</select>' +
+    '<select id="filter-department" class="px-4 py-2 border rounded-lg"><option value="">ทุกแผนก</option>' + departments.map(d => '<option value="' + d.id + '">' + d.name + '</option>').join('') + '</select>' +
+    '<select id="filter-status" class="px-4 py-2 border rounded-lg"><option value="">ทุกสถานะ</option><option value="AVAILABLE">พร้อมใช้ (5,746)</option><option value="TRANSFERRED">แทงจำหน่าย (2,589)</option><option value="SOLD">ขาย (20)</option><option value="LOST">สูญหาย (23)</option><option value="DAMAGED">เสีย (9)</option><option value="UNDER_REVIEW">ตรวจสอบไม่ได้ (11)</option><option value="NOT_FOUND">หาไม่เจอ (2)</option></select>' +
+    '<select id="filter-company" class="px-4 py-2 border rounded-lg"><option value="">ทุกบริษัท</option><option value="STRR">STRR</option><option value="LCBSTRR">LCBSTRR</option></select>' +
+    '</div>' +
+    (isAdmin ? '<button onclick="showAssetModal()" class="btn-primary text-white px-6 py-2 rounded-lg">+ เพิ่มสินทรัพย์</button><button onclick="showImportModal()" class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 mr-2">Import</button>' : '') +
+    '</div></div>' +
+    '<div id="assets-table-header" class="px-4 py-3 bg-gray-50 border-b border-gray-200 flex justify-end items-center gap-2">' +
+    '<span class="text-sm text-gray-500">เรียงตาม:</span>' +
+    '<select id="sort-column" onchange="sortColumn=this.value;filterAssets();" class="px-3 py-1 border rounded-lg text-sm">' +
+    '<option value="assetCode">รหัส</option>' +
+    '<option value="assetName">ชื่อ</option>' +
+    '<option value="category">ประเภท</option>' +
+    '<option value="status">สถานะ</option>' +
+    '<option value="department">แผนก</option>' +
+    '<option value="location">ตำแหน่งที่ตั้ง</option>' +
+    '<option value="serialNumber">Serial No.</option>' +
+    '<option value="brand">ยี่ห้อ</option>' +
+    '<option value="purchasePrice">ราคา</option>' +
+    '<option value="purchaseDate">วันที่ซื้อ</option>' +
+    '<option value="mangoStatus">Mango</option>' +
+    '<option value="company">บริษัท</option>' +
+    '<option value="assignedTo">ผู้ถือครอง</option>' +
+    '<option value="projectNo">เลขที่โครงการ</option>' +
+    '</select>' +
+    '<select id="sort-direction" onchange="sortDirection=this.value;filterAssets();" class="px-3 py-1 border rounded-lg text-sm">' +
+    '<option value="asc">↑ มากไปน้อย</option>' +
+    '<option value="desc">↓ น้อยไปมาก</option>' +
+    '</select>' +
+    '</div>' +
+    '<div class="bg-white rounded-xl shadow-sm overflow-hidden"><div class="overflow-x-auto"><table class="w-full border-collapse" id="assets-table" style="table-layout:fixed;"><thead class="bg-gray-50"><tr>' +
+    '<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase border-r border-gray-300 resizable" style="width:100px;min-width:60px;">รหัส</th>' +
+    '<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase border-r border-gray-300 resizable" style="width:180px;min-width:80px;">ชื่อ</th>' +
+    '<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase border-r border-gray-300 resizable" style="width:100px;min-width:60px;">ประเภท</th>' +
+    '<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase border-r border-gray-300 resizable" style="width:80px;min-width:50px;">สถานะ</th>' +
+    '<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase border-r border-gray-300 resizable" style="width:100px;min-width:60px;">แผนก</th>' +
+    '<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase border-r border-gray-300 resizable" style="width:100px;min-width:60px;">ตำแหน่งที่ตั้ง</th>' +
+    '<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase border-r border-gray-300 resizable" style="width:110px;min-width:70px;">Serial No.</th>' +
+    '<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase border-r border-gray-300 resizable" style="width:80px;min-width:50px;">ยี่ห้อ</th>' +
+    '<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase border-r border-gray-300 resizable" style="width:90px;min-width:60px;">ราคา</th>' +
+    '<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase border-r border-gray-300 resizable" style="width:90px;min-width:60px;">วันที่ซื้อ</th>' +
+    '<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase border-r border-gray-300 resizable" style="width:60px;min-width:40px;">Mango</th>' +
+    '<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase border-r border-gray-300 resizable" style="width:60px;min-width:40px;">บริษัท</th>' +
+    '<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase border-r border-gray-300 resizable" style="width:120px;min-width:80px;">ผู้ถือครอง</th>' +
+    '<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase border-r border-gray-300 resizable" style="width:100px;min-width:70px;">เลขที่โครงการ</th>' +
+    '<th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase resizable" style="width:60px;min-width:50px;"></th>' +
+    '</tr></thead><tbody id="assets-table-body" class="divide-y divide-gray-200"></tbody></table></div>' +
+    '<div id="assets-table-footer" class="px-4 py-3 bg-gray-50 border-t border-gray-200 flex justify-end items-center"></div></div>';
+  
+  // Setup column resizing
+  setupColumnResizing();
+  
+  // Setup sort buttons
+  setupSortButtons();
+  updateSortIcons();
+  
+  document.getElementById('search-assets').oninput = function() { assetsPage = 1; filterAssets(); updateClearBtn(); };
+  document.getElementById('filter-category').onchange = function() { assetsPage = 1; filterAssets(); };
+  document.getElementById('filter-department').onchange = function() { assetsPage = 1; filterAssets(); };
+  document.getElementById('filter-status').onchange = function() { assetsPage = 1; filterAssets(); };
+  document.getElementById('filter-company').onchange = function() { assetsPage = 1; filterAssets(); };
+  filterAssets();
+}
+
+let assetsPage = 1;
+const ASSETS_PER_PAGE = 50;
+
+function getStatusLabel(status) {
+  const labels = {
+    'AVAILABLE': 'พร้อมใช้', 'ON_LOAN': 'ถูกยืม', 'UNDER_REPAIR': 'กำลังซ่อม', 'RETIRED': 'ตัดออก',
+    'TRANSFERRED': 'แทงจำหน่าย', 'SOLD': 'ขาย', 'LOST': 'สูญหาย', 'DAMAGED': 'เสีย',
+    'UNDER_REVIEW': 'ตรวจสอบไม่ได้', 'NOT_FOUND': 'หาไม่เจอ'
+  };
+  return labels[status] || status;
+}
+
+let sortColumn = 'assetCode';
+let sortDirection = 'asc';
+
+function setSort(col) {
+  if (sortColumn === col) {
+    sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+  } else {
+    sortColumn = col;
+    sortDirection = 'asc';
+  }
+  document.getElementById('sort-column').value = col;
+  document.getElementById('sort-direction').value = sortDirection;
+  updateSortIcons();
+  filterAssets();
+}
+
+function updateSortIcons() {
+  document.querySelectorAll('.sort-btn').forEach(btn => {
+    const col = btn.getAttribute('data-col');
+    if (col === sortColumn) {
+      btn.textContent = sortDirection === 'asc' ? '↑' : '↓';
+      btn.classList.add('text-indigo-600');
+      btn.classList.remove('text-gray-400');
+    } else {
+      btn.textContent = '↕';
+      btn.classList.remove('text-indigo-600');
+      btn.classList.add('text-gray-400');
+    }
+  });
+}
+
+function setupSortButtons() {
+  document.querySelectorAll('.sort-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const col = btn.getAttribute('data-col');
+      setSort(col);
+    });
+  });
+}
+
+function setupTableSorting() {
+  const headers = document.querySelectorAll('th.sortable');
+  headers.forEach(th => {
+    th.addEventListener('click', () => {
+      const col = th.dataset.sort;
+      if (sortColumn === col) {
+        sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+      } else {
+        sortColumn = col;
+        sortDirection = 'asc';
+      }
+      updateSortIcons();
+      filterAssets();
+    });
+  });
+}
+
+function updateSortIcons() {
+  const headers = document.querySelectorAll('th.sortable');
+  headers.forEach(th => {
+    const icon = th.querySelector('.sort-icon');
+    if (th.dataset.sort === sortColumn) {
+      icon.textContent = sortDirection === 'asc' ? '↑' : '↓';
+    } else {
+      icon.textContent = '↕';
+    }
+  });
+}
+
+function filterAssets() {
+  const search = document.getElementById('search-assets').value.toLowerCase();
+  const cat = document.getElementById('filter-category').value;
+  const dept = document.getElementById('filter-department').value;
+  const status = document.getElementById('filter-status').value;
+  const company = document.getElementById('filter-company').value;
+  window.filteredAssets = assets.filter(a => {
+    return (!search || a.assetCode.toLowerCase().includes(search) || a.assetName.toLowerCase().includes(search) || (a.assignedTo?.name || '').toLowerCase().includes(search)) &&
+           (!cat || a.categoryId == cat) && (!dept || a.departmentId == dept) && (!status || a.status === status) && (!company || a.company === company);
+  });
+  
+  // Sort
+  window.filteredAssets.sort((a, b) => {
+    let valA, valB;
+    switch (sortColumn) {
+      case 'assetCode': valA = a.assetCode || ''; valB = b.assetCode || ''; break;
+      case 'assetName': valA = a.assetName || ''; valB = b.assetName || ''; break;
+      case 'category': valA = a.category?.name || ''; valB = b.category?.name || ''; break;
+      case 'status': valA = a.status || ''; valB = b.status || ''; break;
+      case 'department': valA = a.department?.name || ''; valB = b.department?.name || ''; break;
+      case 'location': valA = a.location?.name || ''; valB = b.location?.name || ''; break;
+      case 'serialNumber': valA = a.serialNumber || ''; valB = b.serialNumber || ''; break;
+      case 'brand': valA = a.brand || ''; valB = b.brand || ''; break;
+      case 'purchasePrice': valA = parseFloat(a.purchasePrice) || 0; valB = parseFloat(b.purchasePrice) || 0; break;
+      case 'purchaseDate': valA = a.purchaseDate ? new Date(a.purchaseDate).getTime() : 0; valB = b.purchaseDate ? new Date(b.purchaseDate).getTime() : 0; break;
+      case 'mangoStatus': valA = a.mangoStatus || ''; valB = b.mangoStatus || ''; break;
+      case 'company': valA = a.company || ''; valB = b.company || ''; break;
+      case 'assignedTo': valA = a.assignedTo?.name || ''; valB = b.assignedTo?.name || ''; break;
+      case 'projectNo': valA = a.projectNo || ''; valB = b.projectNo || ''; break;
+      default: valA = ''; valB = '';
+    }
+    if (valA < valB) return sortDirection === 'asc' ? -1 : 1;
+    if (valA > valB) return sortDirection === 'asc' ? 1 : -1;
+    return 0;
+  });
+  
+  // Pagination
+  const totalPages = Math.ceil(window.filteredAssets.length / ASSETS_PER_PAGE);
+  if (assetsPage > totalPages) assetsPage = totalPages || 1;
+  const start = (assetsPage - 1) * ASSETS_PER_PAGE;
+  const pageData = window.filteredAssets.slice(start, start + ASSETS_PER_PAGE);
+  
+  const isAdmin = currentUser.role === 'ADMIN' || currentUser.role === 'ASSET_MANAGER';
+  document.getElementById('assets-table-body').innerHTML = pageData.map(a => {
+    const statusMap = {
+      'AVAILABLE': { class: 'bg-green-100 text-green-700', label: 'พร้อมใช้' },
+      'ON_LOAN': { class: 'bg-yellow-100 text-yellow-700', label: 'ถูกยืม' },
+      'UNDER_REPAIR': { class: 'bg-orange-100 text-orange-700', label: 'กำลังซ่อม' },
+      'RETIRED': { class: 'bg-gray-200 text-gray-600', label: 'ตัดออก' },
+      'TRANSFERRED': { class: 'bg-purple-100 text-purple-700', label: 'แทงจำหน่าย' },
+      'SOLD': { class: 'bg-blue-100 text-blue-700', label: 'ขาย' },
+      'LOST': { class: 'bg-red-100 text-red-700', label: 'สูญหาย' },
+      'DAMAGED': { class: 'bg-red-100 text-red-800', label: 'เสีย' },
+      'UNDER_REVIEW': { class: 'bg-amber-100 text-amber-700', label: 'ตรวจสอบไม่ได้' },
+      'NOT_FOUND': { class: 'bg-gray-100 text-gray-500', label: 'หาไม่เจอ' }
+    };
+    const statusInfo = statusMap[a.status] || { class: 'bg-gray-100 text-gray-700', label: a.status };
+    const statusClass = statusInfo.class;
+    const statusLabel = statusInfo.label;
+    const price = a.purchasePrice ? parseFloat(a.purchasePrice).toLocaleString('th-TH', {minimumFractionDigits: 2}) : '-';
+    const date = a.purchaseDate ? new Date(a.purchaseDate).toLocaleDateString('th-TH', {year: '2-digit', month: 'short', day: 'numeric'}) : '-';
+    return '<tr class="hover:bg-gray-50">' +
+      '<td class="px-3 py-2 font-medium border-r border-gray-100 table-cell-truncate">' + a.assetCode + '</td>' +
+      '<td class="px-3 py-2 border-r border-gray-100 table-cell-truncate">' + a.assetName + '</td>' +
+      '<td class="px-3 py-2 text-sm text-gray-500 border-r border-gray-100 table-cell-truncate">' + (a.category?.name || '-') + '</td>' +
+      '<td class="px-3 py-2 border-r border-gray-100"><span class="px-2 py-1 text-xs rounded-full ' + statusClass + '">' + getStatusLabel(a.status) + '</span></td>' +
+      '<td class="px-3 py-2 text-sm text-gray-500 border-r border-gray-100 table-cell-truncate">' + (a.department?.name || '-') + '</td>' +
+      '<td class="px-3 py-2 text-sm text-gray-500 border-r border-gray-100 table-cell-truncate">' + (a.location?.name || '-') + '</td>' +
+      '<td class="px-3 py-2 text-sm text-gray-500 border-r border-gray-100 table-cell-truncate">' + (a.serialNumber || '-') + '</td>' +
+      '<td class="px-3 py-2 text-sm text-gray-500 border-r border-gray-100 table-cell-truncate">' + (a.brand || '-') + '</td>' +
+      '<td class="px-3 py-2 text-sm text-gray-500 border-r border-gray-100 table-cell-truncate">' + price + '</td>' +
+      '<td class="px-3 py-2 text-sm text-gray-500 border-r border-gray-100 table-cell-truncate">' + date + '</td>' +
+      '<td class="px-3 py-2 text-sm border-r border-gray-100 table-cell-truncate"><span class="' + (a.mangoStatus === 'ลงแล้ว' ? 'text-green-600' : 'text-gray-400') + '">' + (a.mangoStatus || '-') + '</span></td>' +
+      '<td class="px-3 py-2 text-sm text-gray-500 border-r border-gray-100 table-cell-truncate">' + (a.company || '-') + '</td>' +
+      '<td class="px-3 py-2 text-sm text-gray-500 border-r border-gray-100 table-cell-truncate">' + (a.assignedTo?.name || '-') + '</td>' +
+      '<td class="px-3 py-2 text-sm text-gray-500 border-r border-gray-100 table-cell-truncate">' + (a.projectNo || '-') + '</td>' +
+      '<td class="px-3 py-2">' + (isAdmin ? '<button onclick="editAsset(' + a.id + ')" class="text-indigo-600 hover:text-indigo-800">แก้ไข</button>' : '') + '</td>' +
+      '</tr>';
+  }).join('');
+  
+  // Update pagination both header and footer
+  const total = window.filteredAssets.length;
+  const from = total > 0 ? start + 1 : 0;
+  const to = Math.min(start + ASSETS_PER_PAGE, total);
+  const paginationHTML = 
+    '<div class="flex items-center gap-2">' +
+    '<span class="text-sm">แสดง ' + from + '-' + to + ' จาก ' + total + ' รายการ</span>' +
+    '<div class="flex gap-1 ml-4">' +
+    '<button onclick="goToAssetsPage(1)" class="px-3 py-2 border rounded-lg hover:bg-gray-100 text-sm font-medium ' + (assetsPage === 1 ? 'opacity-50 cursor-not-allowed' : '') + '" ' + (assetsPage === 1 ? 'disabled' : '') + '>«</button>' +
+    '<button onclick="goToAssetsPage(assetsPage - 1)" class="px-3 py-2 border rounded-lg hover:bg-gray-100 text-sm font-medium ' + (assetsPage === 1 ? 'opacity-50 cursor-not-allowed' : '') + '" ' + (assetsPage === 1 ? 'disabled' : '') + '>‹ ก่อนหน้า</button>' +
+    '<span class="px-3 py-2 text-sm font-medium">หน้า ' + assetsPage + '/' + totalPages + '</span>' +
+    '<button onclick="goToAssetsPage(assetsPage + 1)" class="px-3 py-2 border rounded-lg hover:bg-gray-100 text-sm font-medium ' + (assetsPage >= totalPages ? 'opacity-50 cursor-not-allowed' : '') + '" ' + (assetsPage >= totalPages ? 'disabled' : '') + '>ถัดไป ›</button>' +
+    '<button onclick="goToAssetsPage(' + totalPages + ')" class="px-3 py-2 border rounded-lg hover:bg-gray-100 text-sm font-medium ' + (assetsPage >= totalPages ? 'opacity-50 cursor-not-allowed' : '') + '" ' + (assetsPage >= totalPages ? 'disabled' : '') + '>»</button>' +
+    '</div></div>';
+  
+  const paginationHeader = document.getElementById('assets-table-header');
+  if (paginationHeader) {
+    paginationHeader.innerHTML = paginationHTML;
+  }
+  const footer = document.getElementById('assets-table-footer');
+  if (footer) {
+    footer.innerHTML = paginationHTML;
+  }
+}
+
+function goToAssetsPage(page) {
+  const totalPages = Math.ceil(window.filteredAssets.length / ASSETS_PER_PAGE);
+  if (page < 1 || page > totalPages) return;
+  assetsPage = page;
+  filterAssets();
+}
+
+function clearSearch() {
+  document.getElementById('search-assets').value = '';
+  filterAssets();
+  updateClearBtn();
+}
+
+function updateClearBtn() {
+  const searchInput = document.getElementById('search-assets');
+  const clearBtn = document.getElementById('clear-search-btn');
+  if (clearBtn) {
+    clearBtn.classList.toggle('hidden', !searchInput.value);
+  }
+}
+
+function showAssetModal(id) {
+  const asset = id ? assets.find(a => a.id === id) : null;
+  const title = asset ? 'แก้ไขสินทรัพย์' : 'เพิ่มสินทรัพย์';
+  const content = '<div class="grid grid-cols-2 gap-4">' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">รหัสสินทรัพย์</label><input type="text" id="asset-code" value="' + (asset?.assetCode || '') + '" ' + (asset ? 'readonly class="w-full px-3 py-2 border rounded-lg bg-gray-100"' : 'class="w-full px-3 py-2 border rounded-lg"') + '></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">ชื่อสินทรัพย์</label><input type="text" id="asset-name" value="' + (asset?.assetName || '') + '" class="w-full px-3 py-2 border rounded-lg"></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">ประเภท</label><select id="asset-category" class="w-full px-3 py-2 border rounded-lg"><option value="">เลือกประเภท</option>' + categories.map(c => '<option value="' + c.id + '" ' + (asset?.categoryId == c.id ? 'selected' : '') + '>' + c.name + '</option>').join('') + '</select></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">แผนก</label><select id="asset-department" class="w-full px-3 py-2 border rounded-lg"><option value="">เลือกแผนก</option>' + departments.map(d => '<option value="' + d.id + '" ' + (asset?.departmentId == d.id ? 'selected' : '') + '>' + d.name + '</option>').join('') + '</select></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">สถานะ</label><select id="asset-status" class="w-full px-3 py-2 border rounded-lg"><option value="AVAILABLE" ' + (asset?.status === 'AVAILABLE' ? 'selected' : '') + '>พร้อมใช้</option><option value="ON_LOAN" ' + (asset?.status === 'ON_LOAN' ? 'selected' : '') + '>ถูกยืม</option><option value="UNDER_REPAIR" ' + (asset?.status === 'UNDER_REPAIR' ? 'selected' : '') + '>กำลังซ่อม</option><option value="RETIRED" ' + (asset?.status === 'RETIRED' ? 'selected' : '') + '>ตัดออก</option></select></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">ตำแหน่งที่ตั้ง</label><select id="asset-location" class="w-full px-3 py-2 border rounded-lg"><option value="">เลือกตำแหน่งที่ตั้ง</option>' + locations.map(l => '<option value="' + l.id + '" ' + (asset?.locationId == l.id ? 'selected' : '') + '>' + l.name + '</option>').join('') + '</select></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">Serial Number</label><input type="text" id="asset-serial" value="' + (asset?.serialNumber || '') + '" class="w-full px-3 py-2 border rounded-lg"></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">ยี่ห้อ</label><input type="text" id="asset-brand" value="' + (asset?.brand || '') + '" class="w-full px-3 py-2 border rounded-lg"></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">ราคา</label><input type="number" step="0.01" id="asset-price" value="' + (asset?.purchasePrice || '') + '" class="w-full px-3 py-2 border rounded-lg"></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">วันที่ซื้อ</label><input type="date" id="asset-purchasedate" value="' + (asset?.purchaseDate ? new Date(asset.purchaseDate).toISOString().split('T')[0] : '') + '" class="w-full px-3 py-2 border rounded-lg"></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">เลขที่ใบสั่งซื้อ</label><input type="text" id="asset-pono" value="' + (asset?.poNo || '') + '" class="w-full px-3 py-2 border rounded-lg"></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">Mango</label><select id="asset-mango" class="w-full px-3 py-2 border rounded-lg"><option value="">-</option><option value="ลงแล้ว" ' + (asset?.mangoStatus === 'ลงแล้ว' ? 'selected' : '') + '>ลงแล้ว</option><option value="ยังไม่ลง" ' + (asset?.mangoStatus === 'ยังไม่ลง' ? 'selected' : '') + '>ยังไม่ลง</option></select></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">บริษัท</label><select id="asset-company" class="w-full px-3 py-2 border rounded-lg"><option value="STRR" ' + (asset?.company === 'STRR' || !asset?.company ? 'selected' : '') + '>STRR</option><option value="LCBSTRR" ' + (asset?.company === 'LCBSTRR' ? 'selected' : '') + '>LCBSTRR</option></select></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">ผู้ถือครอง</label><input type="text" id="asset-assignedto-search" list="employee-list-' + (asset?.id || 'new') + '" placeholder="พิมพ์ชื่อเพื่อค้นหา..." class="w-full px-3 py-2 border rounded-lg" autocomplete="off" value="' + (asset?.assignedTo?.name || '') + '" onchange="updateAssignedToId(this)"><datalist id="employee-list-' + (asset?.id || 'new') + '">' + employees.map(e => '<option data-id="' + e.id + '" value="' + e.name + '">') .join('') + '</datalist><input type="hidden" id="asset-assignedto" value="' + (asset?.assignedToId || '') + '"></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">เลขที่โครงการ</label><input type="text" id="asset-projectno" value="' + (asset?.projectNo || '') + '" class="w-full px-3 py-2 border rounded-lg"></div>' +
+    '</div>';
+  const footer = '<button onclick="saveAsset(' + (id || 'null') + ')" class="btn-primary text-white px-6 py-2 rounded-lg">บันทึก</button><button onclick="hideModal()" class="px-6 py-2 border rounded-lg">ยกเลิก</button>';
+  showModal(title, content, footer);
+}
+
+async function saveAsset(id) {
+  const data = {
+    assetCode: document.getElementById('asset-code').value,
+    assetName: document.getElementById('asset-name').value,
+    categoryId: document.getElementById('asset-category').value || null,
+    departmentId: document.getElementById('asset-department').value || null,
+    status: document.getElementById('asset-status').value,
+    locationId: document.getElementById('asset-location').value || null,
+    serialNumber: document.getElementById('asset-serial').value || null,
+    brand: document.getElementById('asset-brand').value || null,
+    purchasePrice: document.getElementById('asset-price').value ? parseFloat(document.getElementById('asset-price').value) : null,
+    purchaseDate: document.getElementById('asset-purchasedate').value ? new Date(document.getElementById('asset-purchasedate').value) : null,
+    poNo: document.getElementById('asset-pono').value || null,
+    mangoStatus: document.getElementById('asset-mango').value || null,
+    company: document.getElementById('asset-company').value || 'STRR',
+    assignedToId: document.getElementById('asset-assignedto').value || null,
+    projectNo: document.getElementById('asset-projectno').value || null
+  };
+  try {
+    if (id) await api('/assets/' + id, 'PUT', data);
+    else await api('/assets', 'POST', data);
+    showToast(id ? 'อัพเดทสำเร็จ' : 'เพิ่มสำเร็จ');
+    hideModal();
+    loadPage('assets');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function editAsset(id) { showAssetModal(id); }
+
+function updateAssignedToId(input) {
+  const name = input.value.trim();
+  const datalist = document.getElementById(input.getAttribute('list'));
+  if (!datalist) return;
+  
+  // Find matching option
+  const options = datalist.querySelectorAll('option');
+  for (const opt of options) {
+    if (opt.value === name) {
+      document.getElementById('asset-assignedto').value = opt.getAttribute('data-id');
+      return;
+    }
+  }
+  // If no match, clear the hidden field
+  document.getElementById('asset-assignedto').value = '';
+}
+
+// ============ LOANS ============
+async function renderLoans() {
+  [loans, assets, employees, locations] = await Promise.all([api('/loans'), api('/assets'), api('/employees'), api('/locations')]);
+  const isAdmin = currentUser.role === 'ADMIN' || currentUser.role === 'ASSET_MANAGER';
+  document.getElementById('page-content').innerHTML = 
+    '<div class="bg-white rounded-xl shadow-sm p-6 mb-6">' +
+    (isAdmin ? '<button onclick="showLoanModal()" class="btn-primary text-white px-6 py-2 rounded-lg">+ บันทึกยืม</button>' : '') +
+    '</div>' +
+    '<div class="bg-white rounded-xl shadow-sm overflow-hidden"><div class="overflow-x-auto"><table class="w-full"><thead class="bg-gray-50"><tr><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">สินทรัพย์</th><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ผู้ยืม</th><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ยืมจาก</th><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ไปที่</th><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">สถานะ</th><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase"></th></tr></thead><tbody class="divide-y divide-gray-200">' +
+    loans.map(l => '<tr class="hover:bg-gray-50"><td class="px-4 py-3 font-medium">' + (l.asset?.assetCode || 'N/A') + '<br><span class="text-xs text-gray-500">' + (l.asset?.assetName || '') + '</span></td><td class="px-4 py-3 text-sm">' + (l.borrower?.name || '-') + '</td><td class="px-4 py-3 text-sm">' + (l.fromLocation?.name || '-') + '</td><td class="px-4 py-3 text-sm">' + (l.toLocation?.name || '-') + '</td><td class="px-4 py-3"><span class="px-2 py-1 text-xs rounded-full ' + (l.status === 'RETURNED' ? 'bg-green-100 text-green-700' : l.status === 'OVERDUE' ? 'bg-red-100 text-red-700' : 'bg-blue-100 text-blue-700') + '">' + l.status + '</span></td><td class="px-4 py-3">' + (isAdmin && l.status !== 'RETURNED' ? '<button onclick="returnLoan(' + l.id + ')" class="text-green-600 hover:text-green-800">คืน</button>' : '') + '</td></tr>').join('') +
+    '</tbody></table></div></div>';
+}
+
+function showLoanModal() {
+  const content = '<div class="space-y-4">' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">สินทรัพย์</label><select id="loan-asset" class="w-full px-4 py-2 border rounded-lg"><option value="">เลือกสินทรัพย์</option>' + assets.filter(a => a.status === 'AVAILABLE').map(a => '<option value="' + a.id + '">' + a.assetCode + ' - ' + a.assetName + '</option>').join('') + '</select></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">ผู้ยืม</label><select id="loan-borrower" class="w-full px-4 py-2 border rounded-lg"><option value="">เลือกพนักงาน</option>' + employees.map(e => '<option value="' + e.id + '">' + e.name + '</option>').join('') + '</select></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">ยืมจาก</label><select id="loan-from" class="w-full px-4 py-2 border rounded-lg"><option value="">เลือกสถานที่</option>' + locations.map(l => '<option value="' + l.id + '">' + l.name + '</option>').join('') + '</select></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">ไปที่</label><select id="loan-to" class="w-full px-4 py-2 border rounded-lg"><option value="">เลือกสถานที่</option>' + locations.map(l => '<option value="' + l.id + '">' + l.name + '</option>').join('') + '</select></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">วันที่ยืม</label><input type="date" id="loan-date" value="' + new Date().toISOString().split('T')[0] + '" class="w-full px-4 py-2 border rounded-lg"></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">กำหนดคืน</label><input type="date" id="loan-return" class="w-full px-4 py-2 border rounded-lg"></div>' +
+    '</div>';
+  const footer = '<button onclick="saveLoan()" class="btn-primary text-white px-6 py-2 rounded-lg">บันทึก</button><button onclick="hideModal()" class="px-6 py-2 border rounded-lg">ยกเลิก</button>';
+  showModal('บันทึกการยืม', content, footer);
+}
+
+async function saveLoan() {
+  const data = {
+    assetId: document.getElementById('loan-asset').value,
+    borrowerId: document.getElementById('loan-borrower').value,
+    fromLocationId: document.getElementById('loan-from').value,
+    toLocationId: document.getElementById('loan-to').value,
+    loanDate: document.getElementById('loan-date').value,
+    expectedReturnDate: document.getElementById('loan-return').value || null,
+    loanType: 'LOAN_OUT'
+  };
+  if (!data.assetId || !data.borrowerId || !data.fromLocationId || !data.toLocationId) { showToast('กรุณากรอกข้อมูลให้ครบ', 'error'); return; }
+  try { await api('/loans', 'POST', data); showToast('บันทึกการยืมสำเร็จ'); hideModal(); loadPage('loans'); } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function returnLoan(id) { try { await api('/loans/' + id + '/return', 'PUT'); showToast('บันทึกการคืนสำเร็จ'); loadPage('loans'); } catch (e) { showToast(e.message, 'error'); } }
+
+// ============ REPAIRS ============
+async function renderServiceRequests() {
+  [serviceRequests, assets, employees] = await Promise.all([api('/service-requests'), api('/assets'), api('/employees')]);
+  
+  const isAdmin = currentUser.role === 'ADMIN' || currentUser.role === 'ASSET_MANAGER';
+  const isIT = currentUser.role === 'IT_TECHNICIAN';
+  
+  // Service type labels
+  const typeLabels = {
+    'HARDWARE_REPAIR': '🔧 ซ่อมอุปกรณ์',
+    'SOFTWARE_INSTALL': '💻 ติดตั้งซอฟต์แวร์',
+    'EMAIL_SETUP': '📧 ตั้งค่า Email',
+    'NETWORK': '🌐 Network/Internet',
+    'ACCESS_CONTROL': '🔐 ขอสิทธิ์เข้าถึง',
+    'NEW_USER_SETUP': '👤 ตั้งค่าพนักงานใหม่',
+    'OTHER': '📋 อื่นๆ'
+  };
+  
+  // Status labels & colors
+  const statusConfig = {
+    'PENDING': { label: 'รอดำเนินการ', class: 'bg-yellow-100 text-yellow-700' },
+    'WAITING_APPROVAL': { label: 'รออนุมัติ', class: 'bg-orange-100 text-orange-700' },
+    'APPROVED': { label: 'อนุมัติแล้ว', class: 'bg-blue-100 text-blue-700' },
+    'IN_PROGRESS': { label: 'กำลังดำเนินการ', class: 'bg-indigo-100 text-indigo-700' },
+    'COMPLETED': { label: 'เสร็จแล้ว', class: 'bg-green-100 text-green-700' },
+    'CANCELLED': { label: 'ยกเลิก', class: 'bg-gray-100 text-gray-600' },
+    'REJECTED': { label: 'ไม่อนุมัติ', class: 'bg-red-100 text-red-700' }
+  };
+  
+  // Priority labels
+  const priorityLabels = {
+    'LOW': { label: 'ต่ำ', class: 'bg-gray-100 text-gray-600' },
+    'NORMAL': { label: 'ปกติ', class: 'bg-blue-100 text-blue-700' },
+    'HIGH': { label: 'ด่วน', class: 'bg-orange-100 text-orange-700' },
+    'URGENT': { label: 'ด่วนมาก', class: 'bg-red-100 text-red-700' }
+  };
+  
+  // Build filter options
+  const statusOptions = Object.entries(statusConfig).map(([k, v]) => '<option value="' + k + '">' + v.label + '</option>').join('');
+  const typeOptions = Object.entries(typeLabels).map(([k, v]) => '<option value="' + k + '">' + v + '</option>').join('');
+  
+  document.getElementById('page-content').innerHTML = 
+    '<div class="bg-white rounded-xl shadow-sm p-6 mb-6">' +
+    '<div class="flex flex-wrap gap-4 items-center justify-between">' +
+    '<div class="flex flex-wrap gap-3 items-center">' +
+    '<select id="filter-sr-status" onchange="renderServiceRequests()" class="px-4 py-2 border rounded-lg"><option value="">ทุกสถานะ</option>' + statusOptions + '</select>' +
+    '<select id="filter-sr-type" onchange="renderServiceRequests()" class="px-4 py-2 border rounded-lg"><option value="">ทุกประเภท</option>' + typeOptions + '</select>' +
+    '</div>' +
+    '<button onclick="showServiceRequestModal()" class="btn-primary text-white px-6 py-2 rounded-lg">+ ขอรับบริการ</button>' +
+    '</div></div>' +
+    
+    '<div class="bg-white rounded-xl shadow-sm overflow-hidden">' +
+    '<div class="overflow-x-auto"><table class="w-full">' +
+    '<thead class="bg-gray-50">' +
+    '<tr>' +
+    '<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">เลขที่</th>' +
+    '<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ประเภท</th>' +
+    '<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">เรื่อง</th>' +
+    '<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ผู้ขอ</th>' +
+    '<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">สถานะ</th>' +
+    '<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ความด่วน</th>' +
+    '<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ผู้รับผิดชอบ</th>' +
+    '<th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase"></th>' +
+    '</tr></thead>' +
+    '<tbody class="divide-y divide-gray-200">' +
+    serviceRequests.map(r => {
+      const status = statusConfig[r.status] || { label: r.status, class: 'bg-gray-100 text-gray-700' };
+      const priority = priorityLabels[r.priority] || { label: r.priority, class: 'bg-gray-100 text-gray-700' };
+      return '<tr class="hover:bg-gray-50">' +
+        '<td class="px-4 py-3 font-mono text-sm">SR-' + String(r.id).padStart(5, '0') + '</td>' +
+        '<td class="px-4 py-3 text-sm">' + (typeLabels[r.serviceType] || r.serviceType) + '</td>' +
+        '<td class="px-4 py-3"><div class="font-medium text-sm">' + r.subject + '</div><div class="text-xs text-gray-500 truncate max-w-xs">' + r.description + '</div></td>' +
+        '<td class="px-4 py-3 text-sm">' + (r.requester?.name || '-') + '</td>' +
+        '<td class="px-4 py-3"><span class="px-2 py-1 text-xs rounded-full ' + status.class + '">' + status.label + '</span></td>' +
+        '<td class="px-4 py-3"><span class="px-2 py-1 text-xs rounded-full ' + priority.class + '">' + priority.label + '</span></td>' +
+        '<td class="px-4 py-3 text-sm">' + (r.assignedTo?.name || '-') + '</td>' +
+        '<td class="px-4 py-3"><button onclick="editServiceRequest(' + r.id + ')" class="text-indigo-600 hover:text-indigo-800">รายละเอียด</button></td>' +
+    '</tbody></table></div></div>';
+}
+
+async function showServiceRequestModal() {
+  // Build searchable asset list
+  const assetList = assets.map(a => '<option data-code="' + a.assetCode + '" value="' + a.id + '">' + a.assetCode + ' - ' + a.assetName + '</option>').join('');
+  
+  const content = '<div class="space-y-4">' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">ประเภทบริการ *</label><select id="sr-category" class="w-full px-4 py-2 border rounded-lg"><option value="">เลือกประเภท</option>' + typeOptions + '</select></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">เรื่อง *</label><input type="text" id="sr-subject" class="w-full px-4 py-2 border rounded-lg" placeholder="หัวข้อสั้นๆ"></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">รายละเอียด *</label><textarea id="sr-description" rows="4" class="w-full px-4 py-2 border rounded-lg" placeholder="อธิบายรายละเอียดที่ต้องการ..."></textarea></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">สินทรัพย์ที่เกี่ยวข้อง (ถ้ามี)</label>' +
+    '<div class="relative">' +
+    '<input type="text" id="sr-asset-search" class="w-full px-4 py-2 pr-10 border rounded-lg" placeholder="ค้นหารหัสสินทรัพย์..." oninput="filterAssetOptions(this.value)">' +
+    '<button onclick="document.getElementById(\'sr-asset-search\').value=\'\'; filterAssetOptions(\'\');" id="clear-asset-search" class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 hidden">✕</button>' +
+    '</div>' +
+    '<select id="sr-asset" class="w-full px-4 py-2 border rounded-lg mt-1" size="5" style="overflow-x: auto; white-space: nowrap;" onchange="document.getElementById(\'sr-asset-search\').value=this.options[this.selectedIndex].text">' + assetList + '</select>' +
+    '<p class="text-xs text-gray-500 mt-1">เลือกสินทรัพย์ที่เกี่ยวข้อง หรือข้ามได้</p></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">ความด่วน</label><select id="sr-priority" class="w-full px-4 py-2 border rounded-lg"><option value="NORMAL">ปกติ</option><option value="LOW">ต่ำ</option><option value="HIGH">ด่วน</option><option value="URGENT">ด่วนมาก</option></select></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">หมายเหตุ</label><textarea id="sr-notes" rows="2" class="w-full px-4 py-2 border rounded-lg" placeholder="ข้อมูลเพิ่มเติม..."></textarea></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">แนบรูป (ถ้ามี)</label>' +
+    '<div class="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center">' +
+    '<input type="file" id="sr-images" accept="image/*" multiple class="hidden" onchange="handleImageSelect(this)">' +
+    '<label for="sr-images" class="cursor-pointer flex flex-col items-center">' +
+    '<svg class="w-8 h-8 text-gray-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>' +
+    '<span class="text-sm text-gray-500">คลิกเพื่อเลือกรูป หรือถ่ายรูปจากมือถือ</span>' +
+    '<span class="text-xs text-gray-400 mt-1">รูปจะถูก resize อัตโนมัติ (สูงสุด 1200px, คุณภาพ 80%)</span>' +
+    '</label>' +
+    '<div id="image-preview" class="flex flex-wrap gap-2 mt-3"></div>' +
+    '</div>' +
+    '<div class="bg-blue-50 border border-blue-200 rounded-lg p-3"><p class="text-sm text-blue-700">💡 ถ้ามีค่าใช้จ่าย ระบบจะส่งให้หัวหน้าอนุมัติก่อนดำเนินการ</p></div>' +
+    '</div>';
+  const footer = '<button onclick="saveServiceRequest()" class="btn-primary text-white px-6 py-2 rounded-lg">ส่งคำขอ</button><button onclick="hideModal()" class="px-6 py-2 border rounded-lg">ยกเลิก</button>';
+  showModal('ขอรับบริการงานสารสนเทศ', content, footer);
+}
+
+function filterAssetOptions(query) {
+  const select = document.getElementById('sr-asset');
+  const clearBtn = document.getElementById('clear-asset-search');
+  const q = query.toLowerCase();
+  clearBtn.classList.toggle('hidden', !q);
+  
+  for (let i = 0; i < select.options.length; i++) {
+    const opt = select.options[i];
+    const code = opt.getAttribute('data-code') || '';
+    const text = opt.text.toLowerCase();
+    opt.style.display = (!q || code.includes(q) || text.includes(q)) ? '' : 'none';
+  }
+}
+
+// Image handling for service requests
+let selectedImages = [];
+
+function handleImageSelect(input) {
+  const preview = document.getElementById('image-preview');
+  preview.innerHTML = '';
+  selectedImages = [];
+  
+  const files = Array.from(input.files);
+  if (files.length > 5) {
+    alert('สามารถแนบได้สูงสุด 5 รูป');
+    return;
+  }
+  
+  files.forEach((file, index) => {
+    if (file.size > 5 * 1024 * 1024) { // 5MB max
+      alert('รูป ' + (index + 1) + ' มีขนาดใหญ่เกินไป (สูงสุด 5MB)');
+      return;
+    }
+    
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      // Resize image
+      const img = new Image();
+      img.onload = function() {
+        const canvas = document.createElement('canvas');
+        const maxSize = 1200;
+        let width = img.width;
+        let height = img.height;
+        
+        if (width > maxSize || height > maxSize) {
+          if (width > height) {
+            height = (height / width) * maxSize;
+            width = maxSize;
+          } else {
+            width = (width / height) * maxSize;
+            height = maxSize;
+          }
+        }
+        
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        
+        const resizedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+        selectedImages.push(resizedDataUrl);
+        
+        // Show preview
+        const thumb = document.createElement('div');
+        thumb.className = 'relative w-20 h-20 bg-gray-100 rounded overflow-hidden';
+        thumb.innerHTML = '<img src="' + resizedDataUrl + '" class="w-full h-full object-cover">' +
+          '<button onclick="removeImage(' + index + ')" class="absolute top-0 right-0 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs">✕</button>';
+        preview.appendChild(thumb);
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function removeImage(index) {
+  selectedImages.splice(index, 1);
+  const preview = document.getElementById('image-preview');
+  preview.innerHTML = '';
+  selectedImages.forEach((img, i) => {
+    const thumb = document.createElement('div');
+    thumb.className = 'relative w-20 h-20 bg-gray-100 rounded overflow-hidden';
+    thumb.innerHTML = '<img src="' + img + '" class="w-full h-full object-cover">' +
+      '<button onclick="removeImage(' + i + ')" class="absolute top-0 right-0 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs">✕</button>';
+    preview.appendChild(thumb);
+  });
+}
+
+async function saveServiceRequest() {
+  const data = {
+    categoryId: document.getElementById('sr-category').value || null,
+    serviceType: 'OTHER',
+    subject: document.getElementById('sr-subject').value,
+    description: document.getElementById('sr-description').value,
+    assetId: document.getElementById('sr-asset').value || null,
+    priority: document.getElementById('sr-priority').value,
+    notes: document.getElementById('sr-notes').value || null,
+    imageUrls: selectedImages.length > 0 ? JSON.stringify(selectedImages) : null
+  };
+  
+  if (!data.serviceType || !data.subject || !data.description) {
+    showToast('กรุณากรอกข้อมูลที่จำเป็น', 'error');
+    return;
+  }
+  
+  try {
+    await api('/service-requests', 'POST', data);
+    showToast('ส่งคำขอสำเร็จ!');
+    selectedImages = [];
+    hideModal();
+    loadPage('repairs');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function editServiceRequest(id) {
+  const sr = serviceRequests.find(r => r.id === id);
+  if (!sr) return;
+  
+  const isAdmin = currentUser.role === 'ADMIN' || currentUser.role === 'ASSET_MANAGER';
+  const isIT = currentUser.role === 'IT_TECHNICIAN';
+  
+  // Status options based on current status and role
+  let statusOptions = '';
+  if (sr.status === 'WAITING_APPROVAL' && isAdmin) {
+    statusOptions = '<option value="APPROVED">อนุมัติ</option><option value="REJECTED">ไม่อนุมัติ</option>';
+  } else if (sr.status === 'WAITING_APPROVAL' && !isAdmin) {
+    statusOptions = '<option value="WAITING_APPROVAL" selected>รออนุมัติ</option>';
+  } else if (sr.status === 'PENDING' && (isIT || isAdmin)) {
+    statusOptions = '<option value="PENDING" selected>รอดำเนินการ</option><option value="IN_PROGRESS">กำลังดำเนินการ</option><option value="COMPLETED">เสร็จแล้ว</option><option value="CANCELLED">ยกเลิก</option>';
+  } else {
+    statusOptions = '<option value="' + sr.status + '" selected>' + sr.status + '</option>';
+    if (sr.status === 'IN_PROGRESS') statusOptions += '<option value="COMPLETED">เสร็จแล้ว</option>';
+  }
+  
+  // IT Staff options - show employees from IT department, IT_TECHNICIAN role, or ADMIN
+  const itDeptEmployees = employees.filter(e => e.department?.name === 'ไอที' || e.user?.role === 'IT_TECHNICIAN' || e.user?.role === 'ADMIN');
+  const assignedOptions = itDeptEmployees.map(e => '<option value="' + e.id + '" ' + (sr.assignedToId == e.id ? 'selected' : '') + '>' + e.name + (e.department ? ' (' + e.department.name + ')' : '') + (e.user?.role === 'ADMIN' ? ' [Admin]' : '') + '</option>').join('');
+  
+  // Build images HTML if exists
+  let imagesHtml = '';
+  if (sr.imageUrls) {
+    const images = typeof sr.imageUrls === 'string' ? JSON.parse(sr.imageUrls) : sr.imageUrls;
+    if (images && images.length > 0) {
+      imagesHtml = '<div class="mt-4"><label class="block text-sm font-medium text-gray-700 mb-2">รูปที่แนบ:</label><div class="flex flex-wrap gap-2">';
+      images.forEach((img, idx) => {
+        imagesHtml += '<img src="' + img + '" onclick="showImagePreview(\'' + img + '\')" class="w-24 h-24 object-cover rounded-lg border hover:opacity-80 cursor-pointer" title="คลิกเพื่อดูรูปใหญ่">';
+      });
+      imagesHtml += '</div></div>';
+    }
+  }
+
+  const content = '<div class="space-y-4">' +
+    '<div class="bg-gray-50 rounded-lg p-4"><div class="grid grid-cols-2 gap-4 text-sm">' +
+    '<div><span class="text-gray-500">เลขที่:</span> <span class="font-mono font-medium">SR-' + String(sr.id).padStart(5, '0') + '</span></div>' +
+    '<div><span class="text-gray-500">ผู้ขอ:</span> ' + (sr.requester?.name || '-') + '</div>' +
+    '<div><span class="text-gray-500">วันที่ขอ:</span> ' + new Date(sr.createdAt).toLocaleDateString('th-TH') + '</div>' +
+    (sr.approvedBy ? '<div><span class="text-gray-500">อนุมัติโดย:</span> ' + sr.approvedBy.name + '</div>' : '') +
+    '</div></div>' + imagesHtml +
+    
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">สถานะ</label><select id="sr-edit-status" class="w-full px-4 py-2 border rounded-lg">' + statusOptions + '</select></div>' +
+    
+    (isAdmin || isIT ? '<div><label class="block text-sm font-medium text-gray-700 mb-1">ผู้รับผิดชอบ</label><select id="sr-edit-assigned" class="w-full px-4 py-2 border rounded-lg"><option value="">ยังไม่มีผู้รับผิดชอบ</option>' + assignedOptions + '</select></div>' : '') +
+    
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">ค่าใช้จ่าย (บาท)</label><input type="number" id="sr-edit-cost" value="' + (sr.cost || '') + '" class="w-full px-4 py-2 border rounded-lg" ' + (!isAdmin ? 'readonly' : '') + '></div>' +
+    
+    (isAdmin && sr.status === 'WAITING_APPROVAL' ? '<div><label class="block text-sm font-medium text-gray-700 mb-1">หมายเหตุอนุมัติ</label><textarea id="sr-edit-approval-notes" rows="2" class="w-full px-4 py-2 border rounded-lg"></textarea></div>' : '') +
+    
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">หมายเหตุ</label><textarea id="sr-edit-notes" rows="2" class="w-full px-4 py-2 border rounded-lg">' + (sr.notes || '') + '</textarea></div>' +
+    '</div>';
+    
+  const footer = '<button onclick="updateServiceRequest(' + id + ')" class="btn-primary text-white px-6 py-2 rounded-lg">บันทึก</button><button onclick="hideModal()" class="px-6 py-2 border rounded-lg">ปิด</button>';
+  showModal('รายละเอียดคำขอ', content, footer);
+}
+
+async function updateServiceRequest(id) {
+  const sr = serviceRequests.find(r => r.id === id);
+  const data = {};
+  
+  data.status = document.getElementById('sr-edit-status').value;
+  
+  const assignedEl = document.getElementById('sr-edit-assigned');
+  if (assignedEl) data.assignedToId = assignedEl.value || null;
+  
+  const costEl = document.getElementById('sr-edit-cost');
+  if (costEl && costEl.value) data.cost = parseFloat(costEl.value);
+  
+  const approvalNotesEl = document.getElementById('sr-edit-approval-notes');
+  if (approvalNotesEl) data.approvalNotes = approvalNotesEl.value || null;
+  
+  const notesEl = document.getElementById('sr-edit-notes');
+  if (notesEl) data.notes = notesEl.value || null;
+  
+  try {
+    await api('/service-requests/' + id, 'PUT', data);
+    showToast('อัพเดทสำเร็จ!');
+    hideModal();
+    loadPage('repairs');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ============ REPORTS ============
+async function renderReports() {
+  document.getElementById('page-content').innerHTML = 
+    '<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">' +
+    '<div class="bg-white rounded-xl shadow-sm p-6"><h3 class="text-lg font-semibold mb-4">รายงานสินทรัพย์</h3><div class="space-y-3"><div><label class="block text-sm text-gray-600 mb-1">วันที่เริ่ม</label><input type="date" id="r-asset-start" class="w-full px-4 py-2 border rounded-lg"></div><div><label class="block text-sm text-gray-600 mb-1">วันที่สิ้นสุด</label><input type="date" id="r-asset-end" class="w-full px-4 py-2 border rounded-lg"></div><button onclick="exportAssets()" class="btn-primary text-white px-4 py-2 rounded-lg w-full">Export Excel</button></div></div>' +
+    '<div class="bg-white rounded-xl shadow-sm p-6"><h3 class="text-lg font-semibold mb-4">รายงานการยืมคืน</h3><div class="space-y-3"><div><label class="block text-sm text-gray-600 mb-1">วันที่เริ่ม</label><input type="date" id="r-loan-start" class="w-full px-4 py-2 border rounded-lg"></div><div><label class="block text-sm text-gray-600 mb-1">วันที่สิ้นสุด</label><input type="date" id="r-loan-end" class="w-full px-4 py-2 border rounded-lg"></div><button onclick="exportLoans()" class="btn-primary text-white px-4 py-2 rounded-lg w-full">Export Excel</button></div></div>' +
+    '<div class="bg-white rounded-xl shadow-sm p-6"><h3 class="text-lg font-semibold mb-4">รายงานการซ่อม</h3><div class="space-y-3"><div><label class="block text-sm text-gray-600 mb-1">สถานะ</label><select id="r-repair-status" class="w-full px-4 py-2 border rounded-lg"><option value="">ทั้งหมด</option><option value="PENDING">รอดำเนินการ</option><option value="IN_PROGRESS">กำลังซ่อม</option><option value="COMPLETED">เสร็จแล้ว</option></select></div><button onclick="exportRepairs()" class="btn-primary text-white px-4 py-2 rounded-lg w-full">Export Excel</button></div></div>' +
+    '</div>';
+}
+
+function convertToCSV(data, headers) {
+  const rows = [headers.join(',')];
+  data.forEach(row => { rows.push(headers.map(h => JSON.stringify(row[h] || '')).join(',')); });
+  return rows.join('\n');
+}
+
+function downloadCSV(csv, filename) {
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = filename + '.csv';
+  link.click();
+}
+
+async function exportAssets() {
+  try {
+    const start = document.getElementById('r-asset-start').value;
+    const end = document.getElementById('r-asset-end').value;
+    const params = new URLSearchParams();
+    if (start) params.append('startDate', start);
+    if (end) params.append('endDate', end);
+    const data = await api('/reports/assets?' + params.toString());
+    const headers = ['assetCode', 'assetName', 'category', 'department', 'location', 'status', 'purchaseDate', 'purchasePrice'];
+    const csv = convertToCSV(data.map(a => ({ ...a, category: a.category?.name, department: a.department?.name, location: a.location?.name })), headers);
+    downloadCSV(csv, 'assets_' + new Date().toISOString().split('T')[0]);
+    showToast('Export สำเร็จ');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function exportLoans() {
+  try {
+    const start = document.getElementById('r-loan-start').value;
+    const end = document.getElementById('r-loan-end').value;
+    const params = new URLSearchParams();
+    if (start) params.append('startDate', start);
+    if (end) params.append('endDate', end);
+    const data = await api('/reports/loans?' + params.toString());
+    const headers = ['asset', 'borrower', 'fromLocation', 'toLocation', 'loanDate', 'expectedReturnDate', 'actualReturnDate', 'status'];
+    const csv = convertToCSV(data.map(l => ({ asset: l.asset?.assetCode, borrower: l.borrower?.name, fromLocation: l.fromLocation?.name, toLocation: l.toLocation?.name, loanDate: l.loanDate, expectedReturnDate: l.expectedReturnDate, actualReturnDate: l.actualReturnDate, status: l.status })), headers);
+    downloadCSV(csv, 'loans_' + new Date().toISOString().split('T')[0]);
+    showToast('Export สำเร็จ');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function exportRepairs() {
+  try {
+    const status = document.getElementById('r-repair-status').value;
+    const params = new URLSearchParams();
+    if (status) params.append('status', status);
+    const data = await api('/reports/service-requests?' + params.toString());
+    const headers = ['asset', 'requester', 'technician', 'problemDescription', 'status', 'cost', 'completedDate', 'createdAt'];
+    const csv = convertToCSV(data.map(r => ({ asset: r.asset?.assetCode, requester: r.requester?.name, technician: r.technician?.name, problemDescription: r.problemDescription, status: r.status, cost: r.cost, completedDate: r.completedDate, createdAt: r.createdAt })), headers);
+    downloadCSV(csv, 'repairs_' + new Date().toISOString().split('T')[0]);
+    showToast('Export สำเร็จ');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+// ============ AUDIT ============
+async function renderAudit() {
+  try {
+    const logs = await api('/audit-logs');
+    document.getElementById('page-content').innerHTML = 
+      '<div class="bg-white rounded-xl shadow-sm overflow-hidden"><div class="overflow-x-auto"><table class="w-full"><thead class="bg-gray-50"><tr><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">เวลา</th><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ตาราง</th><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Action</th><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">รายละเอียด</th></tr></thead><tbody class="divide-y divide-gray-200">' +
+      logs.map(l => '<tr class="hover:bg-gray-50"><td class="px-4 py-3 text-sm">' + new Date(l.timestamp).toLocaleString('th-TH') + '</td><td class="px-4 py-3 text-sm">' + l.tableName + '</td><td class="px-4 py-3"><span class="px-2 py-1 text-xs rounded-full ' + (l.action === 'CREATE' ? 'bg-green-100 text-green-700' : l.action === 'UPDATE' ? 'bg-blue-100 text-blue-700' : 'bg-red-100 text-red-700') + '">' + l.action + '</span></td><td class="px-4 py-3 text-sm max-w-xs truncate">' + (l.description || '-') + '</td></tr>').join('') +
+      '</tbody></table></div></div>';
+  } catch (e) { document.getElementById('page-content').innerHTML = '<div class="bg-red-100 text-red-700 p-4 rounded-lg">Error: ' + e.message + '</div>'; }
+}
+
+// ============ USERS ============
+async function renderUsers() {
+  try {
+    const users = await api('/users');
+    const isAdmin = currentUser.role === 'ADMIN' || currentUser.role === 'ASSET_MANAGER';
+    document.getElementById('page-content').innerHTML = 
+      '<div class="bg-white rounded-xl shadow-sm p-6 mb-6">' +
+      '<button onclick="showUserModal()" class="btn-primary text-white px-6 py-2 rounded-lg">+ เพิ่มผู้ใช้</button>' +
+      '</div>' +
+      '<div class="bg-white rounded-xl shadow-sm overflow-hidden"><div class="overflow-x-auto"><table class="w-full"><thead class="bg-gray-50"><tr><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Username</th><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ชื่อ</th><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">สิทธิ์</th><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase"></th></tr></thead><tbody class="divide-y divide-gray-200">' +
+      users.map(u => '<tr class="hover:bg-gray-50"><td class="px-4 py-3 font-medium">' + u.username + '</td><td class="px-4 py-3">' + (u.employee?.name || '-') + '</td><td class="px-4 py-3"><span class="px-2 py-1 text-xs rounded-full ' + (u.role === 'ADMIN' ? 'bg-purple-100 text-purple-700' : u.role === 'ASSET_MANAGER' ? 'bg-blue-100 text-blue-700' : u.role === 'IT_TECHNICIAN' ? 'bg-yellow-100 text-yellow-700' : 'bg-gray-100 text-gray-700') + '">' + u.role + '</span></td><td class="px-4 py-3"><button onclick="editUser(' + u.id + ')" class="text-indigo-600 hover:text-indigo-800 mr-2" title="แก้ไข">✏️</button>' + (isAdmin && u.id !== currentUser.id ? '<button onclick="deleteUser(' + u.id + ')" class="text-red-600 hover:text-red-800" title="ลบ">🗑️</button>' : '') + '</td></tr>').join('') +
+      '</tbody></table></div></div>';
+  } catch (e) { document.getElementById('page-content').innerHTML = '<div class="bg-red-100 text-red-700 p-4 rounded-lg">Error: ' + e.message + '</div>'; }
+}
+
+function showUserModal() {
+  const deptOptions = ['บัญชี', 'จัดซื้อ', 'บุคคล', 'สินทรัพย์', 'การตลาด', 'เอ็นจิเนีย', 'ธุรการ', 'บริหาร', 'ไอที', 'Eng.', 'HR Site', 'Production'].map(d => '<option value="' + d + '">' + d + '</option>').join('');
+  const content = '<div class="space-y-4">' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">Username *</label><input type="text" id="new-user-username" class="w-full px-4 py-2 border rounded-lg"></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">ชื่อ-นามสกุล *</label><input type="text" id="new-user-name" class="w-full px-4 py-2 border rounded-lg" placeholder="ชื่อ-นามสกุลพนักงาน"></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">Email</label><input type="email" id="new-user-email" class="w-full px-4 py-2 border rounded-lg" placeholder="email@strr.com"></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">แผนก *</label><select id="new-user-department" class="w-full px-4 py-2 border rounded-lg"><option value="">เลือกแผนก</option>' + deptOptions + '</select></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">สิทธิ์ *</label><select id="new-user-role" class="w-full px-4 py-2 border rounded-lg"><option value="USER">User</option><option value="IT_TECHNICIAN">IT Technician</option><option value="ASSET_MANAGER">Asset Manager</option><option value="ADMIN">Admin</option></select></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">Password *</label><input type="password" id="new-user-password" class="w-full px-4 py-2 border rounded-lg"></div>' +
+    '</div>';
+  const footer = '<button onclick="saveUser()" class="btn-primary text-white px-6 py-2 rounded-lg">บันทึก</button><button onclick="hideModal()" class="px-6 py-2 border rounded-lg">ยกเลิก</button>';
+  showModal('เพิ่มผู้ใช้', content, footer);
+}
+
+async function saveUser() {
+  const usernameEl = document.getElementById('new-user-username');
+  const nameEl = document.getElementById('new-user-name');
+  const emailEl = document.getElementById('new-user-email');
+  const deptEl = document.getElementById('new-user-department');
+  const roleEl = document.getElementById('new-user-role');
+  const pwEl = document.getElementById('new-user-password');
+  
+  if (!usernameEl || !nameEl || !deptEl || !roleEl || !pwEl) {
+    showToast('เกิดข้อผิดพลาด กรุณาลองใหม่', 'error'); return;
+  }
+  
+  const data = {
+    username: (usernameEl.value || '').trim(),
+    name: (nameEl.value || '').trim(),
+    email: (emailEl ? emailEl.value : '').trim() || null,
+    department: deptEl.value || '',
+    role: roleEl.value || 'USER',
+    password: pwEl.value || ''
+  };
+  
+  if (!data.username || !data.name || !data.department || !data.password) { 
+    showToast('กรุณากรอกข้อมูลให้ครบ (Username, ชื่อ, แผนก, Password)', 'error'); return; 
+  }
+  
+  try { 
+    await api('/users', 'POST', data); 
+    showToast('เพิ่มผู้ใช้สำเร็จ'); 
+    hideModal(); 
+    loadPage('users'); 
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function editUser(id) {
+  const users = await api('/users');
+  const u = users.find(x => x.id === id);
+  const content = '<div class="space-y-4">' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">Username</label><input type="text" value="' + u.username + '" readonly class="w-full px-4 py-2 border rounded-lg bg-gray-100"></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">ชื่อ</label><input type="text" id="user-name" value="' + (u.employee?.name || '') + '" class="w-full px-4 py-2 border rounded-lg"></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">Email</label><input type="email" id="user-email" value="' + (u.employee?.email || '') + '" class="w-full px-4 py-2 border rounded-lg"></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">Password ใหม่ (ถ้าเปลี่ยน)</label><input type="password" id="user-password" class="w-full px-4 py-2 border rounded-lg"></div>' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">สิทธิ์</label><select id="user-role" class="w-full px-4 py-2 border rounded-lg"><option value="USER" ' + (u.role === 'USER' ? 'selected' : '') + '>User</option><option value="IT_TECHNICIAN" ' + (u.role === 'IT_TECHNICIAN' ? 'selected' : '') + '>IT Technician</option><option value="ASSET_MANAGER" ' + (u.role === 'ASSET_MANAGER' ? 'selected' : '') + '>Asset Manager</option><option value="ADMIN" ' + (u.role === 'ADMIN' ? 'selected' : '') + '>Admin</option></select></div>' +
+    '</div>';
+  const footer = '<button onclick="updateUser(' + id + ')" class="btn-primary text-white px-6 py-2 rounded-lg">บันทึก</button><button onclick="hideModal()" class="px-6 py-2 border rounded-lg">ยกเลิก</button>';
+  showModal('แก้ไขผู้ใช้', content, footer);
+}
+
+async function updateUser(id) {
+  const data = { role: document.getElementById('user-role').value };
+  const pw = document.getElementById('user-password').value;
+  const name = document.getElementById('user-name').value;
+  const email = document.getElementById('user-email').value;
+  if (pw) data.password = pw;
+  try {
+    await api('/users/' + id, 'PUT', data);
+    const users = await api('/users');
+    const u = users.find(x => x.id === id);
+    if (u.employeeId) {
+      await api('/employees/' + u.employeeId, 'PUT', { name: name, email: email });
+    }
+    showToast('อัพเดทสำเร็จ'); hideModal(); loadPage('users');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteUser(id) {
+  if (!confirm('ต้องการลบผู้ใช้นี้ใช่หรือไม่?')) return;
+  try {
+    await api('/users/' + id, 'DELETE');
+    showToast('ลบสำเร็จ');
+    loadPage('users');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function renderDepartments() {
+  try {
+    const depts = await api('/departments');
+    const isAdmin = currentUser.role === 'ADMIN' || currentUser.role === 'ASSET_MANAGER';
+    
+    document.getElementById('page-content').innerHTML = 
+      '<div class="bg-white rounded-xl shadow-sm p-6 mb-6 flex justify-between items-center">' +
+      '<h2 class="text-lg font-semibold">รายการแผนกทั้งหมด (' + depts.length + ')</h2>' +
+      (isAdmin ? '<button onclick="showDepartmentModal()" class="btn-primary text-white px-4 py-2 rounded-lg">+ เพิ่มแผนก</button>' : '') +
+      '</div>' +
+      '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">';
+    
+    if (depts.length === 0) {
+      document.getElementById('page-content').innerHTML += '<div class="col-span-3 bg-white rounded-xl shadow-sm p-8 text-center text-gray-500">ยังไม่มีแผนก คลิก "+ เพิ่มแผนก" เพื่อสร้าง</div>';
+    } else {
+      depts.forEach(d => {
+        document.getElementById('page-content').innerHTML += 
+          '<div class="bg-white rounded-xl shadow-sm p-4 flex justify-between items-center hover:shadow-md transition-shadow">' +
+          '<div>' +
+          '<h3 class="font-medium">' + d.name + '</h3>' +
+          '<p class="text-sm text-gray-500">' + (d._count?.employees || 0) + ' พนักงาน</p>' +
+          '</div>' +
+          (isAdmin ? '<div class="flex gap-2">' +
+          '<button onclick="editDepartment(' + d.id + ', \'' + d.name + '\')" class="text-indigo-600 hover:text-indigo-800 p-2" title="แก้ไข">✏️</button>' +
+          '<button onclick="deleteDepartmentById(' + d.id + ', \'' + d.name + '\')" class="text-red-600 hover:text-red-800 p-2" title="ลบ">🗑️</button>' +
+          '</div>' : '') +
+          '</div>';
+      });
+    }
+    
+    document.getElementById('page-content').innerHTML += '</div>';
+  } catch (e) { 
+    document.getElementById('page-content').innerHTML = '<div class="bg-red-100 text-red-700 p-4 rounded-lg">Error: ' + e.message + '</div>'; 
+  }
+}
+
+// Service Category Modal
+function showServiceCategoryModal() {
+  const isAdmin = currentUser.role === 'ADMIN' || currentUser.role === 'ASSET_MANAGER';
+  api('/service-categories').then(categories => {
+    const listHtml = categories.map(c => 
+      '<div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100">' +
+      '<div class="flex items-center gap-3">' +
+      '<span class="text-2xl">' + c.icon + '</span>' +
+      '<div><p class="font-medium">' + c.name + '</p>' + (c.description ? '<p class="text-xs text-gray-500">' + c.description + '</p>' : '') + '</div>' +
+      '</div>' +
+      (isAdmin ? '<div class="flex gap-2">' +
+      '<button onclick="editServiceCategory(' + c.id + ', \'' + c.name.replace(/'/g, "\\'") + '\', \'' + c.icon + '\')" class="text-indigo-600 hover:text-indigo-800 p-2" title="แก้ไข">✏️</button>' +
+      '<button onclick="deleteServiceCategory(' + c.id + ', \'' + c.name.replace(/'/g, "\\'") + '\')" class="text-red-600 hover:text-red-800 p-2" title="ลบ">🗑️</button>' +
+      '</div>' : '') +
+      '</div>'
+    ).join('');
+    
+    const content = '<div class="space-y-4">' +
+      '<div id="category-list">' + listHtml + '</div>' +
+      (isAdmin ? '<div class="border-t pt-4 mt-4">' +
+      '<h4 class="font-medium mb-2">เพิ่มประเภทใหม่</h4>' +
+      '<div class="flex gap-2">' +
+      '<input type="text" id="new-cat-icon" value="📋" class="w-16 px-2 py-2 border rounded-lg text-center" placeholder="ไอคอน">' +
+      '<input type="text" id="new-cat-name" class="flex-1 px-4 py-2 border rounded-lg" placeholder="ชื่อประเภท">' +
+      '<input type="text" id="new-cat-desc" class="flex-1 px-4 py-2 border rounded-lg" placeholder="คำอธิบาย (ถ้ามี)">' +
+      '<button onclick="addServiceCategory()" class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600">เพิ่ม</button>' +
+      '</div></div>' : '') +
+      '</div>';
+    
+    const footer = '<button onclick="hideModal()" class="px-6 py-2 border rounded-lg">ปิด</button>';
+    showModal('จัดการประเภทบริการ', content, footer);
+  }).catch(e => showToast(e.message, 'error'));
+}
+
+async function addServiceCategory() {
+  const icon = document.getElementById('new-cat-icon').value.trim() || '📋';
+  const name = document.getElementById('new-cat-name').value.trim();
+  const desc = document.getElementById('new-cat-desc').value.trim();
+  
+  if (!name) { showToast('กรุณากรอกชื่อประเภท', 'error'); return; }
+  
+  try {
+    await api('/service-categories', 'POST', { name, icon, description: desc || null });
+    showToast('เพิ่มสำเร็จ!');
+    showServiceCategoryModal();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function editServiceCategory(id, currentName, currentIcon) {
+  const newName = prompt('แก้ไขชื่อประเภท:', currentName);
+  if (!newName || newName === currentName) return;
+  const newIcon = prompt('แก้ไขไอคอน:', currentIcon);
+  updateServiceCategory(id, newName, newIcon || currentIcon);
+}
+
+async function updateServiceCategory(id, name, icon) {
+  try {
+    await api('/service-categories/' + id, 'PUT', { name, icon });
+    showToast('อัพเดทสำเร็จ!');
+    showServiceCategoryModal();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteServiceCategory(id, name) {
+  if (!confirm('ต้องการลบประเภท "' + name + '" ใช่หรือไม่?')) return;
+  try {
+    await api('/service-categories/' + id, 'DELETE');
+    showToast('ลบสำเร็จ!');
+    showServiceCategoryModal();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function showDepartmentModal(name, id) {
+  const isEdit = !!name;
+  const content = '<div class="space-y-4">' +
+    '<div><label class="block text-sm font-medium text-gray-700 mb-1">' + (isEdit ? 'ชื่อแผนกใหม่' : 'ชื่อแผนก *') + '</label>' +
+    '<input type="text" id="dept-name" value="' + (name || '') + '" class="w-full px-4 py-2 border rounded-lg" placeholder="เช่น บัญชี, บุคคล, ไอที" ' + (isEdit ? '' : 'required') + '></div>' +
+    '</div>';
+  const footer = '<button onclick="' + (isEdit ? 'updateDepartment(' + id + ')' : 'saveDepartment()') + '" class="btn-primary text-white px-6 py-2 rounded-lg">' + (isEdit ? 'บันทึก' : 'เพิ่ม') + '</button>' +
+    '<button onclick="hideModal()" class="px-6 py-2 border rounded-lg ml-2">ยกเลิก</button>';
+  showModal(isEdit ? 'แก้ไขแผนก' : 'เพิ่มแผนก', content, footer);
+}
+
+async function saveDepartment() {
+  const name = document.getElementById('dept-name').value.trim();
+  if (!name) { showToast('กรุณากรอกชื่อแผนก', 'error'); return; }
+  try {
+    await api('/departments', 'POST', { name });
+    showToast('เพิ่มแผนกสำเร็จ');
+    hideModal();
+    renderDepartments();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function editDepartment(id, currentName) {
+  showDepartmentModal(currentName, id);
+}
+
+async function updateDepartment(id) {
+  const name = document.getElementById('dept-name').value.trim();
+  if (!name) { showToast('กรุณากรอกชื่อแผนก', 'error'); return; }
+  try {
+    await api('/departments/' + id, 'PUT', { name });
+    showToast('อัพเดทสำเร็จ');
+    hideModal();
+    renderDepartments();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+async function deleteDepartmentById(id, name) {
+  if (!confirm('ต้องการลบแผนก "' + name + '" ใช่หรือไม่?')) return;
+  try {
+    await api('/departments/' + id, 'DELETE');
+    showToast('ลบสำเร็จ');
+    renderDepartments();
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+
+async function renderCategories() {
+  const cats = await api('/categories');
+  const isAdmin = currentUser.role === 'ADMIN' || currentUser.role === 'ASSET_MANAGER';
+  document.getElementById('page-content').innerHTML = 
+    '<div class="bg-white rounded-xl shadow-sm p-6 mb-6">' +
+    (isAdmin ? '<button onclick="showCategoryModal()" class="btn-primary text-white px-6 py-2 rounded-lg">+ เพิ่มประเภท</button>' : '') +
+    '</div>' +
+    '<div class="bg-white rounded-xl shadow-sm overflow-hidden"><div class="overflow-x-auto"><table class="w-full"><thead class="bg-gray-50"><tr><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ชื่อประเภท</th><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">รายละเอียด</th><th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase"></th></tr></thead><tbody class="divide-y divide-gray-200">' +
+    cats.map(c => '<tr class="hover:bg-gray-50"><td class="px-4 py-3 font-medium">' + c.name + '</td><td class="px-4 py-3 text-sm text-gray-500">' + (c.description || '-') + '</td><td class="px-4 py-3">' + (isAdmin ? '<button onclick="editCategory(' + c.id + ')" class="text-indigo-600 hover:text-indigo-800 mr-2">แก้ไข</button><button onclick="deleteCategory(' + c.id + ')" class="text-red-600 hover:text-red-800">ลบ</button>' : '') + '</td></tr>').join('') +
+    '</tbody></table></div></div>';
+}
+
+function showCategoryModal(id) {
+  const cat = id ? null : null; // will fetch inside
+  const content = '<div class="space-y-4"><div><label class="block text-sm font-medium text-gray-700 mb-1">ชื่อประเภท</label><input type="text" id="cat-name" class="w-full px-4 py-2 border rounded-lg"></div><div><label class="block text-sm font-medium text-gray-700 mb-1">รายละเอียด</label><textarea id="cat-desc" rows="3" class="w-full px-4 py-2 border rounded-lg"></textarea></div></div>';
+  const footer = '<button onclick="saveCategory(' + (id || 'null') + ')" class="btn-primary text-white px-6 py-2 rounded-lg">บันทึก</button><button onclick="hideModal()" class="px-6 py-2 border rounded-lg">ยกเลิก</button>';
+  if (id) {
+    api('/categories').then(cats => {
+      const c = cats.find(x => x.id === id);
+      document.getElementById('cat-name').value = c.name;
+      document.getElementById('cat-desc').value = c.description || '';
+    });
+  }
+  showModal(id ? 'แก้ไขประเภท' : 'เพิ่มประเภท', content, footer);
+}
+
+async function saveCategory(id) {
+  const data = { name: document.getElementById('cat-name').value, description: document.getElementById('cat-desc').value || null };
+  if (!data.name) { showToast('กรุณากรอกชื่อ', 'error'); return; }
+  try {
+    if (id) await api('/categories/' + id, 'PUT', data);
+    else await api('/categories', 'POST', data);
+    showToast(id ? 'อัพเดทสำเร็จ' : 'เพิ่มสำเร็จ');
+    hideModal();
+    loadPage('categories');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+function editCategory(id) { showCategoryModal(id); }
+
+async function deleteCategory(id) {
+  if (!confirm('ยืนยันการลบ?')) return;
+  try { await api('/categories/' + id, 'DELETE'); showToast('ลบสำเร็จ'); loadPage('categories'); } catch (e) { showToast(e.message, 'error'); }
+}
+
+
+
+// ============ IMPORT EXCEL ============
+let selectedImportFile = null;
+let parsedImportData = [];
+
+function showImportModal() {
+  const html = '<div class="space-y-4">' +
+    '<div class="flex justify-end mb-2">' +
+    '<button onclick="downloadTemplate()" class="text-sm text-blue-600 hover:text-blue-800 flex items-center gap-1">' +
+    '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>' +
+    'ดาวน์โหลด Template' +
+    '</button></div>' +
+    '<div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">' +
+    '<input type="file" id="import-file" accept=".xlsx,.xls" class="hidden" onchange="handleFileSelect(event)">' +
+    '<label for="import-file" class="cursor-pointer">' +
+    '<svg class="w-12 h-12 mx-auto text-gray-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>' +
+    '<p class="text-gray-600">คลิกเลือกไฟล์ หรือลากไฟล์มาวางที่นี่</p>' +
+    '<p class="text-xs text-gray-400 mt-1">รองรับ .xlsx, .xls (sheet แรกจะถูกนำเข้า)</p>' +
+    '</label></div>' +
+    '<div id="import-file-info" class="hidden text-center p-3 bg-gray-50 rounded-lg">' +
+    '<p class="text-sm font-medium text-gray-700" id="import-file-name"></p>' +
+    '<p class="text-xs text-gray-500 mt-1" id="import-file-size"></p>' +
+    '</div>' +
+    '<div id="import-preview" class="hidden"><h4 class="font-medium mb-2">ตารางตัวอย่าง</h4><div id="import-preview-table" class="overflow-auto max-h-48 border rounded"></div></div>' +
+    '</div>';
+  const footer = '<button onclick="doImport()" class="btn-primary text-white px-6 py-2 rounded-lg">นำเข้าข้อมูล</button><button onclick="hideModal()" class="px-6 py-2 border rounded-lg">ยกเลิก</button>';
+  showModal('นำเข้าข้อมูลจาก Excel', html, footer);
+  selectedImportFile = null;
+  parsedImportData = [];
+  document.getElementById('import-preview').classList.add('hidden');
+}
+
+function downloadTemplate() {
+  window.location.href = API_URL + '/import/template';
+}
+
+function handleFileSelect(evt) {
+  const file = evt.target.files[0];
+  if (!file) return;
+  selectedImportFile = file;
+  document.getElementById('import-file-info').classList.remove('hidden');
+  document.getElementById('import-file-name').textContent = file.name;
+  document.getElementById('import-file-size').textContent = 'ขนาด: ' + (file.size / 1024).toFixed(1) + ' KB';
+  
+  // Parse and preview
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const workbook = XLSX.read(data, { type: 'array' });
+      const sheetName = workbook.SheetNames[0];
+      const worksheet = workbook.Sheets[sheetName];
+      parsedImportData = XLSX.utils.sheet_to_json(worksheet);
+      showImportPreview(parsedImportData);
+    } catch (err) {
+      showToast('อ่านไฟล์ไม่ได้: ' + err.message, 'error');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function showImportPreview(data) {
+  if (!data || data.length === 0) return;
+  const preview = document.getElementById('import-preview');
+  const keys = Object.keys(data[0]);
+  let html = '<table class="w-full text-xs"><thead><tr>';
+  keys.forEach(k => html += '<th class="px-2 py-1 bg-gray-100">' + k + '</th>');
+  html += '</tr></thead><tbody>';
+  data.forEach(row => {
+    html += '<tr>';
+    keys.forEach(k => html += '<td class="px-2 py-1 border-t">' + (row[k] || '') + '</td>');
+    html += '</tr>';
+  });
+  html += '</tbody></table>';
+  html += '<p class="text-sm mt-2 text-gray-600">รวม ' + data.length + ' รายการ (จะนำเข้า ' + data.length + ' รายการ)</p>';
+  document.getElementById('import-preview-table').innerHTML = html;
+  preview.classList.remove('hidden');
+}
+
+async function doImport() {
+  if (!parsedImportData || parsedImportData.length === 0) { showToast('กรุณาเลือกไฟล์ก่อน', 'error'); return; }
+  try {
+    const data = await api('/import/assets', 'POST', { rows: parsedImportData });
+    
+    let msg = 'นำเข้าสำเร็จ: สร้าง ' + data.created + ' รายการ';
+    if (data.skipped > 0) msg += ', ข้าม (ซ้ำ) ' + data.skipped + ' รายการ';
+    if (data.errors && data.errors.length > 0) msg += ', ผิดพลาด ' + data.errors.length + ' รายการ';
+    showToast(msg);
+    hideModal();
+    loadPage('assets');
+  } catch (e) { showToast(e.message, 'error'); }
+}
+
+
+// ============ COLUMN RESIZING ============
+function setupColumnResizing() {
+  const table = document.getElementById('assets-table');
+  if (!table) return;
+  const headers = table.querySelectorAll('th.resizable');
+  
+  headers.forEach((th) => {
+    let startX, startWidth;
+    
+    const onMouseMove = (e) => {
+      if (!startWidth) return;
+      const diff = e.clientX - startX;
+      const newWidth = Math.max(40, startWidth + diff);
+      th.style.width = newWidth + 'px';
+    };
+    
+    const onMouseUp = () => {
+      document.removeEventListener('mousemove', onMouseMove);
+      document.removeEventListener('mouseup', onMouseUp);
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      startWidth = null;
+    };
+    
+    th.addEventListener('mousedown', (e) => {
+      // Only respond to right-edge clicks (last 5px of th)
+      const rect = th.getBoundingClientRect();
+      if (e.clientX < rect.right - 5) return;
+      
+      e.preventDefault();
+      startX = e.clientX;
+      startWidth = th.offsetWidth;
+      document.body.style.cursor = 'col-resize';
+      document.body.style.userSelect = 'none';
+      document.addEventListener('mousemove', onMouseMove);
+      document.addEventListener('mouseup', onMouseUp);
+    });
+    
+    // Show resize cursor on hover near edge
+    th.addEventListener('mouseenter', () => {
+      const rect = th.getBoundingClientRect();
+      th.style.cursor = 'col-resize';
+    });
+  });
+}
+
+
+// Check session on load
+(async () => {
+  if (getToken()) {
+    try {
+      const res = await api('/me');
+      currentUser = res.user;
+      document.getElementById('login-page').classList.add('hidden');
+      document.getElementById('main-app').classList.remove('hidden');
+      updateUserDisplay();
+      loadPage('dashboard');
+    } catch (e) { clearToken(); }
+  }
+
+})();
+</script>
+<!-- Employee Management Modal -->
+<div id="employee-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
+  <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden">
+    <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center bg-gradient-to-r from-purple-600 to-indigo-600 text-white">
+      <h2 class="text-xl font-bold">จัดการผู้ถือครองสินทรัพย์</h2>
+      <button onclick="closeEmployeeModal()" class="text-white hover:text-gray-200">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+      </button>
+    </div>
+    
+    <!-- Tabs -->
+    <div class="border-b border-gray-200 bg-gray-50">
+      <nav class="flex -mb-px">
+        <button onclick="switchEmployeeTab('list')" id="emp-tab-list" class="emp-tab px-6 py-3 text-sm font-medium border-b-2 border-purple-600 text-purple-600">
+          รายชื่อพนักงาน
+        </button>
+        <button onclick="switchEmployeeTab('add')" id="emp-tab-add" class="emp-tab px-6 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700">
+          เพิ่มพนักงานใหม่
+        </button>
+        <button onclick="switchEmployeeTab('departments')" id="emp-tab-departments" class="emp-tab px-6 py-3 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700">
+          จัดการแผนก
+        </button>
+      </nav>
+    </div>
+    
+    <!-- Content -->
+    <div class="p-6 overflow-y-auto" style="max-height: calc(90vh - 160px);">
+      
+      <!-- Employee List Tab -->
+      <div id="emp-content-list">
+        <div class="mb-4 flex gap-4 flex-wrap">
+          <input type="text" id="search-employee" placeholder="ค้นหาชื่อ, รหัสพนักงาน..." 
+                 class="px-4 py-2 border rounded-lg flex-1 min-w-[200px]" oninput="filterEmployees()">
+          <select id="filter-emp-department" class="px-4 py-2 border rounded-lg" onchange="filterEmployees()">
+            <option value="">ทุกแผนก</option>
+          </select>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-gray-100">
+              <tr>
+                <th class="px-4 py-3 text-left font-medium text-gray-600">รหัส</th>
+                <th class="px-4 py-3 text-left font-medium text-gray-600">ชื่อ</th>
+                <th class="px-4 py-3 text-left font-medium text-gray-600">ตำแหน่ง</th>
+                <th class="px-4 py-3 text-left font-medium text-gray-600">แผนก</th>
+                <th class="px-4 py-3 text-left font-medium text-gray-600">Email</th>
+                <th class="px-4 py-3 text-center font-medium text-gray-600">สินทรัพย์</th>
+                <th class="px-4 py-3 text-center font-medium text-gray-600">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="employee-table-body" class="divide-y divide-gray-200"></tbody>
+          </table>
+        </div>
+      </div>
+      
+      <!-- Add Employee Tab -->
+      <div id="emp-content-add" class="hidden">
+        <form id="add-employee-form" class="max-w-lg mx-auto space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">รหัสพนักงาน *</label>
+            <input type="text" id="add-emp-code" required class="w-full px-3 py-2 border rounded-lg">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">ชื่อ-นามสกุล *</label>
+            <input type="text" id="add-emp-name" required class="w-full px-3 py-2 border rounded-lg">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Email *</label>
+            <input type="email" id="add-emp-email" required class="w-full px-3 py-2 border rounded-lg">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">ตำแหน่ง</label>
+            <input type="text" id="add-emp-position" class="w-full px-3 py-2 border rounded-lg">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">แผนก</label>
+            <select id="add-emp-department" class="w-full px-3 py-2 border rounded-lg">
+              <option value="">ไม่ระบุ</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">เบอร์ติดต่อ</label>
+            <input type="text" id="add-emp-contact" class="w-full px-3 py-2 border rounded-lg">
+          </div>
+          <button type="submit" class="w-full bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700 font-medium">
+            เพิ่มพนักงาน
+          </button>
+        </form>
+      </div>
+      
+      <!-- Departments Tab -->
+      <div id="emp-content-departments" class="hidden">
+        <div class="mb-4 flex gap-4">
+          <input type="text" id="new-department" placeholder="ชื่อแผนกใหม่" class="px-4 py-2 border rounded-lg flex-1">
+          <button onclick="addDepartment()" class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600">
+            เพิ่มแผนก
+          </button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="department-list"></div>
+      </div>
+      
+    </div>
+  </div>
+</div>
+
+<!-- Employee Detail Modal -->
+<div id="employee-detail-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
+  <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden">
+    <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center bg-purple-600 text-white">
+      <h2 class="text-xl font-bold" id="emp-detail-name">รายละเอียดพนักงาน</h2>
+      <button onclick="closeEmployeeDetailModal()" class="text-white hover:text-gray-200">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+      </button>
+    </div>
+    <div class="p-6 overflow-y-auto" style="max-height: calc(90vh - 130px);">
+      <div id="emp-detail-content"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Employee Modal Functions
+let allEmployees = [];
+let filteredEmployees = [];
+let allDepartments = [];
+
+function showEmployeeModal() {
+  document.getElementById('employee-modal').classList.remove('hidden');
+  loadEmployeesForModal();
+  loadDepartmentsForModal();
+}
+
+function closeEmployeeModal() {
+  document.getElementById('employee-modal').classList.add('hidden');
+}
+
+function switchEmployeeTab(tab) {
+  document.querySelectorAll('.emp-tab').forEach(t => {
+    t.classList.remove('border-purple-600', 'text-purple-600');
+    t.classList.add('border-transparent', 'text-gray-500');
+  });
+  document.getElementById('emp-tab-' + tab).classList.remove('border-transparent', 'text-gray-500');
+  document.getElementById('emp-tab-' + tab).classList.add('border-purple-600', 'text-purple-600');
+  
+  document.querySelectorAll('[id^="emp-content-"]').forEach(c => c.classList.add('hidden'));
+  document.getElementById('emp-content-' + tab).classList.remove('hidden');
+}
+
+async function loadEmployeesForModal() {
+  try {
+    const token = getToken();
+    console.log('Token:', token);
+    console.log('Loading employees...');
+    const res = await fetch('/api/employees', { headers: { 'Authorization': 'Bearer ' + token } });
+    console.log('Response status:', res.status);
+    const data = await res.json();
+    console.log('Employees loaded:', data.length);
+    allEmployees = data;
+    filterEmployees();
+  } catch (err) { console.error('Load employees error:', err); alert('Error: ' + err.message); }
+}
+
+async function loadDepartmentsForModal() {
+  try {
+    const res = await fetch('/api/departments', { headers: { 'Authorization': 'Bearer ' + getToken() } });
+    allDepartments = await res.json();
+    populateDepartmentFilters();
+  } catch (err) { console.error('Load departments error:', err); }
+}
+
+function populateDepartmentFilters() {
+  const deptSelects = [
+    document.getElementById('filter-emp-department'),
+    document.getElementById('add-emp-department')
+  ];
+  deptSelects.forEach(sel => {
+    if (!sel) return;
+    const currentVal = sel.value;
+    sel.innerHTML = '<option value="">ทุกแผนก</option>' + 
+      allDepartments.map(d => '<option value="' + d.id + '">' + d.name + '</option>').join('');
+    sel.value = currentVal;
+  });
+}
+
+function filterEmployees() {
+  const search = document.getElementById('search-employee').value.toLowerCase();
+  const deptId = document.getElementById('filter-emp-department').value;
+  
+  filteredEmployees = allEmployees.filter(e => {
+    const matchSearch = !search || e.name.toLowerCase().includes(search) || e.employeeCode.toLowerCase().includes(search) || (e.email || '').toLowerCase().includes(search);
+    const matchDept = !deptId || e.departmentId == deptId;
+    return matchSearch && matchDept;
+  });
+  
+  renderEmployeeTable();
+}
+
+function renderEmployeeTable() {
+  const isAdmin = currentUser && (currentUser.role === 'ADMIN' || currentUser.role === 'ASSET_MANAGER');
+  const tbody = document.getElementById('employee-table-body');
+  tbody.innerHTML = filteredEmployees.map(e => {
+    const deptName = e.department?.name || '-';
+    const assetCount = e.assetsAssigned?.length || 0;
+    return '<tr class="hover:bg-gray-50">' +
+      '<td class="px-4 py-3 font-mono text-sm">' + e.employeeCode + '</td>' +
+      '<td class="px-4 py-3 font-medium">' + e.name + '</td>' +
+      '<td class="px-4 py-3 text-gray-600">' + (e.position || '-') + '</td>' +
+      '<td class="px-4 py-3 text-gray-600">' + deptName + '</td>' +
+      '<td class="px-4 py-3 text-gray-600">' + (e.email || '-') + '</td>' +
+      '<td class="px-4 py-3 text-center"><span class="bg-blue-100 text-blue-700 px-2 py-1 rounded-full text-xs">' + assetCount + '</span></td>' +
+      '<td class="px-4 py-3 text-center">' +
+        '<button onclick="viewEmployee(' + e.id + ')" class="text-blue-600 hover:text-blue-800 mr-2" title="ดูรายละเอียด">👁️</button>' +
+        (isAdmin ? '<button onclick="editEmployee(' + e.id + ')" class="text-yellow-600 hover:text-yellow-800 mr-2" title="แก้ไข">✏️</button>' : '') +
+        (isAdmin ? '<button onclick="deleteEmployee(' + e.id + ')" class="text-red-600 hover:text-red-800" title="ลบ">🗑️</button>' : '') +
+      '</td>' +
+    '</tr>';
+  }).join('');
+}
+
+// Add Employee Form
+document.getElementById('add-employee-form').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const data = {
+    employeeCode: document.getElementById('add-emp-code').value,
+    name: document.getElementById('add-emp-name').value,
+    email: document.getElementById('add-emp-email').value,
+    position: document.getElementById('add-emp-position').value || null,
+    departmentId: document.getElementById('add-emp-department').value || null,
+    contact: document.getElementById('add-emp-contact').value || null
+  };
+  
+  try {
+    const res = await fetch('/api/employees', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+      body: JSON.stringify(data)
+    });
+    
+    if (res.ok) {
+      alert('เพิ่มพนักงานสำเร็จ!');
+      this.reset();
+      await loadEmployeesForModal();
+    } else {
+      const err = await res.json();
+      alert('Error: ' + (err.error || 'Unknown error'));
+    }
+  } catch (err) { alert('Error: ' + err.message); }
+});
+
+// View Employee
+async function viewEmployee(id) {
+  const emp = allEmployees.find(e => e.id === id);
+  if (!emp) return;
+  
+  document.getElementById('emp-detail-name').textContent = emp.name;
+  document.getElementById('emp-detail-content').innerHTML = 
+    '<div class="space-y-4">' +
+      '<div class="grid grid-cols-2 gap-4">' +
+        '<div><p class="text-sm text-gray-500">รหัสพนักงาน</p><p class="font-medium">' + emp.employeeCode + '</p></div>' +
+        '<div><p class="text-sm text-gray-500">ตำแหน่ง</p><p class="font-medium">' + (emp.position || '-') + '</p></div>' +
+        '<div><p class="text-sm text-gray-500">แผนก</p><p class="font-medium">' + (emp.department?.name || '-') + '</p></div>' +
+        '<div><p class="text-sm text-gray-500">Email</p><p class="font-medium">' + (emp.email || '-') + '</p></div>' +
+        '<div><p class="text-sm text-gray-500">เบอร์ติดต่อ</p><p class="font-medium">' + (emp.contact || '-') + '</p></div>' +
+      '</div>' +
+      '<div class="mt-4">' +
+        '<h3 class="font-medium mb-2">สินทรัพย์ที่ถือครอง (' + (emp.assetsAssigned?.length || 0) + ')</h3>' +
+        '<div class="bg-gray-50 rounded-lg p-4 max-h-60 overflow-y-auto">' +
+          (emp.assetsAssigned?.length > 0 ? emp.assetsAssigned.map(a => 
+            '<div class="flex justify-between items-center py-2 border-b border-gray-200 last:border-0">' +
+              '<div><span class="font-medium">' + a.assetCode + '</span> - ' + a.assetName + '</div>' +
+              '<span class="text-xs px-2 py-1 rounded-full ' + getStatusClass(a.status) + '">' + getStatusLabel(a.status) + '</span>' +
+            '</div>'
+          ).join('') : '<p class="text-gray-500 text-center py-4">ไม่มีสินทรัพย์</p>') +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  document.getElementById('employee-detail-modal').classList.remove('hidden');
+}
+
+function closeEmployeeDetailModal() {
+  document.getElementById('employee-detail-modal').classList.add('hidden');
+}
+
+function getStatusClass(status) {
+  const map = {
+    'AVAILABLE': 'bg-green-100 text-green-700',
+    'ON_LOAN': 'bg-yellow-100 text-yellow-700',
+    'UNDER_REPAIR': 'bg-orange-100 text-orange-700',
+    'RETIRED': 'bg-gray-200 text-gray-600',
+    'TRANSFERRED': 'bg-purple-100 text-purple-700',
+    'SOLD': 'bg-blue-100 text-blue-700',
+    'LOST': 'bg-red-100 text-red-700',
+    'DAMAGED': 'bg-red-100 text-red-800',
+    'UNDER_REVIEW': 'bg-amber-100 text-amber-700',
+    'NOT_FOUND': 'bg-gray-100 text-gray-500'
+  };
+  return map[status] || 'bg-gray-100 text-gray-700';
+}
+
+// Edit Employee
+function editEmployee(id) {
+  console.log('editEmployee called with id:', id);
+  const emp = allEmployees.find(e => e.id === id);
+  console.log('Employee found:', emp);
+  if (!emp) { alert('ไม่พบพนักงาน'); return; }
+  
+  // Show edit form - open modal first if not open
+  document.getElementById('employee-detail-modal').classList.remove('hidden');
+  
+  // Show edit form in detail modal
+  document.getElementById('emp-detail-name').textContent = 'แก้ไข: ' + emp.name;
+  document.getElementById('emp-detail-content').innerHTML = 
+    '<form id="edit-employee-form" class="space-y-4">' +
+      '<div><label class="block text-sm font-medium text-gray-700 mb-1">รหัสพนักงาน</label><input type="text" id="edit-emp-code" value="' + emp.employeeCode + '" class="w-full px-3 py-2 border rounded-lg bg-gray-100" readonly></div>' +
+      '<div><label class="block text-sm font-medium text-gray-700 mb-1">ชื่อ-นามสกุล *</label><input type="text" id="edit-emp-name" value="' + emp.name + '" required class="w-full px-3 py-2 border rounded-lg"></div>' +
+      '<div><label class="block text-sm font-medium text-gray-700 mb-1">Email *</label><input type="email" id="edit-emp-email" value="' + (emp.email || '') + '" required class="w-full px-3 py-2 border rounded-lg"></div>' +
+      '<div><label class="block text-sm font-medium text-gray-700 mb-1">ตำแหน่ง</label><input type="text" id="edit-emp-position" value="' + (emp.position || '') + '" class="w-full px-3 py-2 border rounded-lg"></div>' +
+      '<div><label class="block text-sm font-medium text-gray-700 mb-1">แผนก</label>' +
+        '<select id="edit-emp-department" class="w-full px-3 py-2 border rounded-lg">' +
+          '<option value="">ไม่ระบุ</option>' +
+          allDepartments.map(d => '<option value="' + d.id + '"' + (emp.departmentId == d.id ? ' selected' : '') + '>' + d.name + '</option>').join('') +
+        '</select></div>' +
+      '<div><label class="block text-sm font-medium text-gray-700 mb-1">เบอร์ติดต่อ</label><input type="text" id="edit-emp-contact" value="' + (emp.contact || '') + '" class="w-full px-3 py-2 border rounded-lg"></div>' +
+      '<div class="flex gap-2 pt-4">' +
+        '<button type="submit" class="flex-1 bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700 font-medium">บันทึก</button>' +
+        '<button type="button" onclick="closeEmployeeDetailModal()" class="px-4 py-2 border rounded-lg hover:bg-gray-50">ยกเลิก</button>' +
+      '</div>' +
+    '</form>';
+  
+  document.getElementById('edit-employee-form').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const data = {
+      name: document.getElementById('edit-emp-name').value,
+      email: document.getElementById('edit-emp-email').value,
+      position: document.getElementById('edit-emp-position').value || null,
+      departmentId: document.getElementById('edit-emp-department').value || null,
+      contact: document.getElementById('edit-emp-contact').value || null
+    };
+    await updateEmployee(id, data);
+  });
+}
+
+async function updateEmployee(id, data) {
+  try {
+    const res = await fetch('/api/employees/' + id, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+      body: JSON.stringify(data)
+    });
+    if (res.ok) {
+      alert('อัพเดทสำเร็จ!');
+      closeEmployeeDetailModal();
+      await loadEmployeesForModal();
+    } else {
+      const err = await res.json();
+      alert('Error: ' + (err.error || 'Unknown error'));
+    }
+  } catch (err) { alert('Error: ' + err.message); }
+}
+
+// Delete Employee
+async function deleteEmployee(id) {
+  const emp = allEmployees.find(e => e.id === id);
+  if (!emp) return;
+  
+  if (emp.assetsAssigned?.length > 0) {
+    alert('ไม่สามารถลบพนักงานที่มีสินทรัพย์ถือครองอยู่ได้');
+    return;
+  }
+  
+  if (confirm('ต้องการลบพนักงาน "' + emp.name + '" ใช่หรือไม่?')) {
+    try {
+      const res = await fetch('/api/employees/' + id, {
+        method: 'DELETE',
+        headers: { 'Authorization': 'Bearer ' + getToken() }
+      });
+      if (res.ok) {
+        alert('ลบสำเร็จ!');
+        await loadEmployeesForModal();
+      } else {
+        alert('ไม่สามารถลบได้');
+      }
+    } catch (err) { alert('Error: ' + err.message); }
+  }
+}
+
+// Department Management
+async function loadDepartments() {
+  try {
+    const res = await fetch('/api/departments', { headers: { 'Authorization': 'Bearer ' + getToken() } });
+    allDepartments = await res.json();
+    renderDepartmentList();
+  } catch (err) { console.error('Load departments error:', err); }
+}
+
+function renderDepartmentList() {
+  const container = document.getElementById('department-list');
+  if (!container) return;
+  
+  container.innerHTML = allDepartments.map(d => 
+    '<div class="bg-white border rounded-lg p-4 flex justify-between items-center hover:shadow-md transition-shadow">' +
+      '<div>' +
+        '<h3 class="font-medium">' + d.name + '</h3>' +
+        '<p class="text-sm text-gray-500">' + (d._count?.employees || 0) + ' คน</p>' +
+      '</div>' +
+      (isAdmin ? '<button onclick="deleteDepartment(' + d.id + ')" class="text-red-600 hover:text-red-800" title="ลบ">🗑️</button>' : '') +
+    '</div>'
+  ).join('');
+}
+
+async function addDepartment() {
+  const name = document.getElementById('new-department').value.trim();
+  if (!name) return;
+  
+  try {
+    const res = await fetch('/api/departments', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+      body: JSON.stringify({ name })
+    });
+    if (res.ok) {
+      document.getElementById('new-department').value = '';
+      await loadDepartments();
+      await loadDepartmentsForModal();
+    }
+  } catch (err) { alert('Error: ' + err.message); }
+}
+
+async function deleteDepartment(id) {
+  if (!confirm('ต้องการลบแผนกนี้ใช่หรือไม่?')) return;
+  
+  try {
+    const res = await fetch('/api/departments/' + id, {
+      method: 'DELETE',
+      headers: { 'Authorization': 'Bearer ' + getToken() }
+    });
+    if (res.ok) {
+      await loadDepartments();
+    } else {
+      alert('ไม่สามารถลบแผนกที่มีพนักงานได้');
+    }
+  } catch (err) { alert('Error: ' + err.message); }
+}
+
+// Initialize departments tab when modal opens
+function switchEmployeeTab(tab) {
+  document.querySelectorAll('.emp-tab').forEach(t => {
+    t.classList.remove('border-purple-600', 'text-purple-600');
+    t.classList.add('border-transparent', 'text-gray-500');
+  });
+  document.getElementById('emp-tab-' + tab).classList.remove('border-transparent', 'text-gray-500');
+  document.getElementById('emp-tab-' + tab).classList.add('border-purple-600', 'text-purple-600');
+  
+  document.querySelectorAll('[id^="emp-content-"]').forEach(c => c.classList.add('hidden'));
+  document.getElementById('emp-content-' + tab).classList.remove('hidden');
+  
+  if (tab === 'departments') loadDepartments();
+}
+</script>
+</body></html>
+
+<!-- Location Management Modal -->
+<div id="location-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden flex items-center justify-center">
+  <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden">
+    <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center bg-gradient-to-r from-teal-600 to-cyan-600 text-white">
+      <h2 class="text-xl font-bold">จัดการตำแหน่งที่ตั้ง</h2>
+      <button onclick="closeLocationModal()" class="text-white hover:text-gray-200">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+      </button>
+    </div>
+    
+    <div class="p-6 overflow-y-auto" style="max-height: calc(90vh - 130px);">
+      <!-- Search and Add -->
+      <div class="mb-4 flex gap-4">
+        <div class="relative flex-1">
+          <input type="text" id="search-location" placeholder="ค้นหาตำแหน่งที่ตั้ง..." 
+                 class="w-full px-4 py-2 pr-10 border rounded-lg" oninput="filterLocations()">
+          <button onclick="document.getElementById('search-location').value=''; filterLocations();" 
+                  class="absolute right-2 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 hidden" id="clear-location-search">
+            ✕
+          </button>
+        </div>
+        <button onclick="showAddLocationForm()" class="bg-teal-500 text-white px-4 py-2 rounded-lg hover:bg-teal-600">
+          + เพิ่มตำแหน่งที่ตั้ง
+        </button>
+      </div>
+      
+      <!-- Add Location Form (Hidden by default) -->
+      <div id="add-location-form" class="hidden mb-4 p-4 bg-gray-50 rounded-lg">
+        <h3 class="font-medium mb-2">เพิ่มตำแหน่งที่ตั้งใหม่</h3>
+        <div class="flex gap-2">
+          <input type="text" id="new-location-name" placeholder="ชื่อตำแหน่งที่ตั้ง" class="flex-1 px-3 py-2 border rounded-lg">
+          <input type="text" id="new-location-address" placeholder="ที่อยู่ (ถ้ามี)" class="flex-1 px-3 py-2 border rounded-lg">
+          <button onclick="addLocation()" class="bg-teal-500 text-white px-4 py-2 rounded-lg hover:bg-teal-600">บันทึก</button>
+          <button onclick="hideAddLocationForm()" class="px-4 py-2 border rounded-lg hover:bg-gray-100">ยกเลิก</button>
+        </div>
+      </div>
+      
+      <!-- Location List -->
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-gray-100">
+            <tr>
+              <th class="px-4 py-3 text-left font-medium text-gray-600">ชื่อตำแหน่งที่ตั้ง</th>
+              <th class="px-4 py-3 text-left font-medium text-gray-600">ที่อยู่</th>
+              <th class="px-4 py-3 text-center font-medium text-gray-600">สินทรัพย์</th>
+              <th class="px-4 py-3 text-center font-medium text-gray-600">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="location-table-body" class="divide-y divide-gray-200"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Location Modal Functions
+let allLocations = [];
+let filteredLocations = [];
+
+function showLocationModal() {
+  document.getElementById('location-modal').classList.remove('hidden');
+  loadLocations();
+}
+
+function closeLocationModal() {
+  document.getElementById('location-modal').classList.add('hidden');
+}
+
+async function loadLocations() {
+  try {
+    const res = await fetch('/api/locations', { headers: { 'Authorization': 'Bearer ' + getToken() } });
+    allLocations = await res.json();
+    // For each location, we'll get asset count separately (or skip for now)
+    filterLocations();
+  } catch (err) { console.error('Load locations error:', err); }
+}
+
+function filterLocations() {
+  const search = document.getElementById('search-location').value.toLowerCase();
+  document.getElementById('clear-location-search').classList.toggle('hidden', !search);
+  filteredLocations = allLocations.filter(l => 
+    !search || l.name.toLowerCase().includes(search) || (l.address || '').toLowerCase().includes(search)
+  );
+  renderLocationTable();
+}
+
+function renderLocationTable() {
+  const isAdmin = currentUser && (currentUser.role === 'ADMIN' || currentUser.role === 'ASSET_MANAGER');
+  const tbody = document.getElementById('location-table-body');
+  tbody.innerHTML = filteredLocations.map(l => 
+    '<tr class="hover:bg-gray-50">' +
+      '<td class="px-4 py-3 font-medium">' + l.name + '</td>' +
+      '<td class="px-4 py-3 text-gray-600">' + (l.address || '-') + '</td>' +
+      '<td class="px-4 py-3 text-center"><span class="bg-blue-100 text-blue-700 px-2 py-1 rounded-full text-xs">' + (l.assetCount || 0) + '</span></td>' +
+      '<td class="px-4 py-3 text-center">' +
+        (isAdmin ? '<button onclick="editLocation(' + l.id + ')" class="text-teal-600 hover:text-teal-800 mr-2" title="แก้ไข">✏️</button>' : '') +
+        (isAdmin && (l.assetCount || 0) === 0 ? '<button onclick="deleteLocation(' + l.id + ')" class="text-red-600 hover:text-red-800" title="ลบ">🗑️</button>' : '') +
+      '</td>' +
+    '</tr>'
+  ).join('');
+}
+
+function showAddLocationForm() {
+  document.getElementById('add-location-form').classList.remove('hidden');
+  document.getElementById('new-location-name').focus();
+}
+
+function hideAddLocationForm() {
+  document.getElementById('add-location-form').classList.add('hidden');
+  document.getElementById('new-location-name').value = '';
+  document.getElementById('new-location-address').value = '';
+}
+
+async function addLocation() {
+  const name = document.getElementById('new-location-name').value.trim();
+  const address = document.getElementById('new-location-address').value.trim();
+  if (!name) { alert('กรุณาใส่ชื่อตำแหน่งที่ตั้ง'); return; }
+  
+  try {
+    const res = await fetch('/api/locations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+      body: JSON.stringify({ name, address: address || null })
+    });
+    if (res.ok) {
+      hideAddLocationForm();
+      await loadLocations();
+      showToast('เพิ่มสำเร็จ!');
+    } else {
+      const err = await res.json();
+      alert('Error: ' + (err.error || 'Unknown error'));
+    }
+  } catch (err) { alert('Error: ' + err.message); }
+}
+
+function editLocation(id) {
+  const loc = allLocations.find(l => l.id === id);
+  if (!loc) return;
+  
+  const newName = prompt('แก้ไขชื่อตำแหน่งที่ตั้ง:', loc.name);
+  if (newName && newName !== loc.name) {
+    updateLocation(id, { name: newName });
+  }
+}
+
+async function updateLocation(id, data) {
+  try {
+    const res = await fetch('/api/locations/' + id, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + getToken() },
+      body: JSON.stringify(data)
+    });
+    if (res.ok) {
+      await loadLocations();
+      showToast('อัพเดทสำเร็จ!');
+    } else {
+      const err = await res.json();
+      alert('Error: ' + (err.error || 'Unknown error'));
+    }
+  } catch (err) { alert('Error: ' + err.message); }
+}
+
+async function deleteLocation(id) {
+  const loc = allLocations.find(l => l.id === id);
+  if (!loc) return;
+  
+  if (confirm('ต้องการลบ "' + loc.name + '" ใช่หรือไม่?')) {
+    try {
+      const res = await fetch('/api/locations/' + id, {
+        method: 'DELETE',
+        headers: { 'Authorization': 'Bearer ' + getToken() }
+      });
+      if (res.ok) {
+        await loadLocations();
+        showToast('ลบสำเร็จ!');
+      } else {
+        alert('ไม่สามารถลบได้');
+      }
+    } catch (err) { alert('Error: ' + err.message); }
+  }
+}
+</script>

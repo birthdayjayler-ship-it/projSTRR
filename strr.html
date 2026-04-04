@@ -8,14 +8,10 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
     * { font-family: 'IBM Plex Sans Thai', sans-serif; }
-    body { 
-      background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 50%, #ecfdf5 100%);
-      min-height: 100vh;
-    }
-    .login-card {
-      background: rgba(255, 255, 255, 0.95);
-      backdrop-filter: blur(10px);
-    }
+    .sidebar { background: linear-gradient(180deg, #1e3a5f 0%, #2d5a87 100%); }
+    .nav-item:hover { background: rgba(255,255,255,0.1); }
+    .nav-item.active { background: rgba(255,255,255,0.2); border-left: 4px solid #60a5fa; }
+    .card-stat:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.1); }
     .btn-primary {
       background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
       transition: all 0.3s ease;
@@ -23,120 +19,316 @@
     .btn-primary:hover {
       background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
       transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
     }
-    .input-field:focus {
-      border-color: #3b82f6;
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-    }
-    .logo-text {
-      background: linear-gradient(135deg, #3b82f6 0%, #10b981 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-    .loading {
-      display: none;
-    }
-    .loading.active {
-      display: flex;
-    }
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
+    .loading { display: none; }
+    .loading.active { display: flex; }
+    @keyframes spin { to { transform: rotate(360deg); } }
     .animate-spin { animation: spin 1s linear infinite; }
+    .page-content { background: #f8fafc; min-height: calc(100vh - 64px); }
   </style>
 </head>
-<body class="flex items-center justify-center p-4">
-  
-  <div class="login-card w-full max-w-md rounded-2xl shadow-xl p-8">
-    <!-- Logo & Title -->
-    <div class="text-center mb-8">
-      <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-blue-100 to-green-100 mb-4">
-        <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-        </svg>
-      </div>
-      <h1 class="text-2xl font-bold logo-text mb-2">ระบบงานภายใน STRR</h1>
-      <p class="text-gray-500 text-sm">กรุณาเข้าสู่ระบบเพื่อใช้งาน</p>
-    </div>
+<body class="bg-gray-50">
 
-    <!-- Login Form -->
-    <form id="loginForm" class="space-y-5">
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">ชื่อผู้ใช้</label>
-        <input 
-          type="text" 
-          id="username" 
-          class="input-field w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none transition-all"
-          placeholder="กรอกชื่อผู้ใช้"
-          required
-          autocomplete="username"
-        >
-      </div>
-      
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-1">รหัสผ่าน</label>
-        <div class="relative">
-          <input 
-            type="password" 
-            id="password" 
-            class="input-field w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none transition-all pr-12"
-            placeholder="กรอกรหัสผ่าน"
-            required
-            autocomplete="current-password"
-          >
-          <button 
-            type="button" 
-            id="togglePassword"
-            class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-          >
-            <svg id="eyeIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-            </svg>
-          </button>
-        </div>
-      </div>
-
-      <div id="errorMessage" class="hidden text-red-500 text-sm text-center bg-red-50 py-2 rounded-lg"></div>
-
-      <button 
-        type="submit" 
-        id="loginBtn"
-        class="btn-primary w-full py-3 text-white font-medium rounded-xl flex items-center justify-center gap-2"
-      >
-        <span id="loginText">เข้าสู่ระบบ</span>
-        <div id="loading" class="loading">
-          <svg class="animate-spin w-5 h-5 text-white" fill="none" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+  <!-- Login Page (hidden when logged in) -->
+  <div id="loginPage" class="hidden min-h-screen flex items-center justify-center p-4" style="background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 50%, #ecfdf5 100%);">
+    <div class="login-card w-full max-w-md rounded-2xl shadow-xl p-8 bg-white/95">
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-blue-100 to-green-100 mb-4">
+          <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5"/>
           </svg>
         </div>
-      </button>
-    </form>
+        <h1 class="text-2xl font-bold bg-gradient-to-r from-blue-600 to-green-500 bg-clip-text text-transparent mb-2">ระบบงานภายใน STRR</h1>
+        <p class="text-gray-500 text-sm">กรุณาเข้าสู่ระบบเพื่อใช้งาน</p>
+      </div>
 
-    <div class="mt-6 text-center text-xs text-gray-400">
-      <p>เวอร์ชัน 1.0.0</p>
+      <form id="loginForm" class="space-y-5">
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">ชื่อผู้ใช้</label>
+          <input type="text" id="username" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all" placeholder="กรอกชื่อผู้ใช้" required>
+        </div>
+        <div>
+          <label class="block text-sm font-medium text-gray-700 mb-1">รหัสผ่าน</label>
+          <div class="relative">
+            <input type="password" id="password" class="w-full px-4 py-3 border border-gray-200 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all pr-12" placeholder="กรอกรหัสผ่าน" required>
+            <button type="button" id="togglePassword" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div id="errorMessage" class="hidden text-red-500 text-sm text-center bg-red-50 py-2 rounded-lg"></div>
+        <button type="submit" id="loginBtn" class="btn-primary w-full py-3 text-white font-medium rounded-xl flex items-center justify-center gap-2">
+          <span id="loginText">เข้าสู่ระบบ</span>
+          <div id="loading" class="loading">
+            <svg class="animate-spin w-5 h-5" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+          </div>
+        </button>
+      </form>
+      <div class="mt-6 text-center text-xs text-gray-400"><p>เวอร์ชัน 1.0.0</p></div>
+    </div>
+  </div>
+
+  <!-- Dashboard Page (hidden when not logged in) -->
+  <div id="dashboardPage" class="hidden">
+    <!-- Header -->
+    <header class="bg-white shadow-sm h-16 flex items-center justify-between px-6">
+      <div class="flex items-center gap-4">
+        <button id="toggleSidebar" class="text-gray-500 hover:text-gray-700 lg:hidden">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+        <h1 class="text-xl font-semibold text-gray-800">ระบบงานภายใน STRR</h1>
+      </div>
+      <div class="flex items-center gap-4">
+        <div class="text-right">
+          <p class="text-sm font-medium text-gray-700" id="userName">-</p>
+          <p class="text-xs text-gray-500" id="userRole">-</p>
+        </div>
+        <button onclick="logout()" class="px-4 py-2 text-sm text-red-600 hover:bg-red-50 rounded-lg transition-colors">
+          ออกจากระบบ
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="page-content p-6">
+      <!-- Stats Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        
+        <div class="card-stat bg-white rounded-xl p-6 shadow-sm border-l-4 border-blue-500 transition-all cursor-pointer" onclick="showPage('assets')">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-sm text-gray-500 mb-1">สินทรัพย์ทั้งหมด</p>
+              <p class="text-3xl font-bold text-gray-800" id="statAssets">-</p>
+            </div>
+            <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+              <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+              </svg>
+            </div>
+          </div>
+          <div class="mt-4 flex gap-4 text-sm">
+            <span class="text-green-600">พร้อมใช้: <span id="statAvailable">-</span></span>
+            <span class="text-yellow-600">ถูกยืม: <span id="statOnLoan">-</span></span>
+          </div>
+        </div>
+
+        <div class="card-stat bg-white rounded-xl p-6 shadow-sm border-l-4 border-green-500 transition-all cursor-pointer" onclick="showPage('loans')">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-sm text-gray-500 mb-1">รายการยืม-คืน</p>
+              <p class="text-3xl font-bold text-gray-800" id="statLoans">-</p>
+            </div>
+            <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+              <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+              </svg>
+            </div>
+          </div>
+          <div class="mt-4 text-sm text-green-600">
+            <span>กำลังยืม: <span id="statBorrowed">-</span></span>
+          </div>
+        </div>
+
+        <div class="card-stat bg-white rounded-xl p-6 shadow-sm border-l-4 border-orange-500 transition-all cursor-pointer" onclick="showPage('service-requests')">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-sm text-gray-500 mb-1">คำขอบริการ</p>
+              <p class="text-3xl font-bold text-gray-800" id="statServiceRequests">-</p>
+            </div>
+            <div class="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center">
+              <svg class="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+              </svg>
+            </div>
+          </div>
+          <div class="mt-4 text-sm text-orange-600">
+            <span>รอดำเนินการ: <span id="statPending">-</span></span>
+          </div>
+        </div>
+
+        <div class="card-stat bg-white rounded-xl p-6 shadow-sm border-l-4 border-purple-500 transition-all cursor-pointer" onclick="showPage('employees')">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-sm text-gray-500 mb-1">พนักงาน</p>
+              <p class="text-3xl font-bold text-gray-800" id="statEmployees">-</p>
+            </div>
+            <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center">
+              <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Quick Links & Summary -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- Quick Links -->
+        <div class="lg:col-span-2 bg-white rounded-xl shadow-sm p-6">
+          <h2 class="text-lg font-semibold text-gray-800 mb-4">ลิงก์ด่วน</h2>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <button onclick="showPage('assets')" class="p-4 bg-blue-50 hover:bg-blue-100 rounded-xl text-center transition-colors">
+              <div class="w-10 h-10 bg-blue-500 rounded-lg mx-auto mb-2 flex items-center justify-center">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2"/>
+                </svg>
+              </div>
+              <p class="text-sm font-medium text-gray-700">สินทรัพย์</p>
+            </button>
+            
+            <button onclick="showPage('loans')" class="p-4 bg-green-50 hover:bg-green-100 rounded-xl text-center transition-colors">
+              <div class="w-10 h-10 bg-green-500 rounded-lg mx-auto mb-2 flex items-center justify-center">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4"/>
+                </svg>
+              </div>
+              <p class="text-sm font-medium text-gray-700">ยืม-คืน</p>
+            </button>
+            
+            <button onclick="showPage('service-requests')" class="p-4 bg-orange-50 hover:bg-orange-100 rounded-xl text-center transition-colors">
+              <div class="w-10 h-10 bg-orange-500 rounded-lg mx-auto mb-2 flex items-center justify-center">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
+                </svg>
+              </div>
+              <p class="text-sm font-medium text-gray-700">คำขอบริการ</p>
+            </button>
+            
+            <button onclick="showPage('audit')" class="p-4 bg-gray-100 hover:bg-gray-200 rounded-xl text-center transition-colors">
+              <div class="w-10 h-10 bg-gray-500 rounded-lg mx-auto mb-2 flex items-center justify-center">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                </svg>
+              </div>
+              <p class="text-sm font-medium text-gray-700">ประวัติ</p>
+            </button>
+          </div>
+        </div>
+
+        <!-- System Info -->
+        <div class="bg-white rounded-xl shadow-sm p-6">
+          <h2 class="text-lg font-semibold text-gray-800 mb-4">ข้อมูลระบบ</h2>
+          <div class="space-y-3 text-sm">
+            <div class="flex justify-between">
+              <span class="text-gray-500">หมวดหมู่</span>
+              <span class="font-medium text-gray-700" id="statCategories">-</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-500">แผนก</span>
+              <span class="font-medium text-gray-700" id="statDepartments">-</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-500">ตำแหน่งที่ตั้ง</span>
+              <span class="font-medium text-gray-700" id="statLocations">-</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-gray-500">ผู้ใช้งาน</span>
+              <span class="font-medium text-gray-700" id="statUsers">-</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
     </div>
   </div>
 
   <script>
     const API_URL = 'http://192.168.0.248:3000/api';
-    
+    let currentUser = null;
+
     // Toggle password visibility
     document.getElementById('togglePassword').addEventListener('click', function() {
       const passwordInput = document.getElementById('password');
-      const eyeIcon = document.getElementById('eyeIcon');
-      
-      if (passwordInput.type === 'password') {
-        passwordInput.type = 'text';
-        eyeIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>';
-      } else {
-        passwordInput.type = 'password';
-        eyeIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>';
-      }
+      passwordInput.type = passwordInput.type === 'password' ? 'text' : 'password';
     });
+
+    // Check if logged in
+    function checkAuth() {
+      const token = localStorage.getItem('token');
+      const userStr = localStorage.getItem('user');
+      if (token && userStr) {
+        currentUser = JSON.parse(userStr);
+        showDashboard();
+      } else {
+        showLogin();
+      }
+    }
+
+    // Show login page
+    function showLogin() {
+      document.getElementById('loginPage').classList.remove('hidden');
+      document.getElementById('dashboardPage').classList.add('hidden');
+    }
+
+    // Show dashboard
+    function showDashboard() {
+      document.getElementById('loginPage').classList.add('hidden');
+      document.getElementById('dashboardPage').classList.remove('hidden');
+      document.getElementById('userName').textContent = currentUser.username;
+      document.getElementById('userRole').textContent = getRoleName(currentUser.role);
+      loadStats();
+    }
+
+    // Get role name
+    function getRoleName(role) {
+      const roles = {
+        'ADMIN': 'ผู้ดูแลระบบ',
+        'ASSET_MANAGER': 'ผู้จัดการสินทรัพย์',
+        'IT_TECHNICIAN': 'ช่าง IT',
+        'USER': 'ผู้ใช้งาน'
+      };
+      return roles[role] || role;
+    }
+
+    // Load stats
+    async function loadStats() {
+      try {
+        const token = localStorage.getItem('token');
+        const res = await fetch(API_URL + '/stats', {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        if (!res.ok) throw new Error('Failed to load stats');
+        const data = await res.json();
+        
+        document.getElementById('statAssets').textContent = data.assets || 0;
+        document.getElementById('statAvailable').textContent = data.availableAssets || 0;
+        document.getElementById('statOnLoan').textContent = data.onLoanAssets || 0;
+        document.getElementById('statLoans').textContent = data.loans || 0;
+        document.getElementById('statBorrowed').textContent = data.borrowedLoans || 0;
+        document.getElementById('statServiceRequests').textContent = data.serviceRequests || 0;
+        document.getElementById('statPending').textContent = data.pendingRequests || 0;
+        document.getElementById('statEmployees').textContent = data.employees || 0;
+        document.getElementById('statCategories').textContent = data.categories || 0;
+        document.getElementById('statDepartments').textContent = data.departments || 0;
+        document.getElementById('statLocations').textContent = data.locations || 0;
+        document.getElementById('statUsers').textContent = data.users || 0;
+      } catch (err) {
+        console.error('Error loading stats:', err);
+      }
+    }
+
+    // Logout
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      currentUser = null;
+      showLogin();
+    }
+
+    // Show page (placeholder for navigation)
+    function showPage(page) {
+      alert('หน้า ' + page + ' กำลังจะมาเร็วๆ นี้');
+    }
 
     // Handle login
     document.getElementById('loginForm').addEventListener('submit', async function(e) {
@@ -149,10 +341,7 @@
       const loading = document.getElementById('loading');
       const errorMessage = document.getElementById('errorMessage');
       
-      // Clear error
       errorMessage.classList.add('hidden');
-      
-      // Show loading
       loginBtn.disabled = true;
       loginText.textContent = 'กำลังเข้าสู่ระบบ...';
       loading.classList.add('active');
@@ -170,33 +359,23 @@
           throw new Error(data.error || 'เข้าสู่ระบบไม่สำเร็จ');
         }
         
-        // Store token and user info
         localStorage.setItem('token', data.token);
         localStorage.setItem('user', JSON.stringify(data.user));
+        currentUser = data.user;
         
-        // Show success (Dashboard coming soon)
-        loginText.textContent = 'เข้าสู่ระบบสำเร็จ!';
-        loading.classList.remove('active');
-        document.getElementById('loginForm').innerHTML = `
-          <div class="text-center py-8">
-            <div class="text-green-500 text-5xl mb-4">✓</div>
-            <h2 class="text-xl font-semibold text-gray-700 mb-2">เข้าสู่ระบบสำเร็จ</h2>
-            <p class="text-gray-500">ยินดีต้อนรับ, ${data.user.username}</p>
-            <p class="text-gray-400 text-sm mt-4">Dashboard กำลังจะมาเร็วๆ นี้...</p>
-            <p class="text-xs text-gray-400 mt-8">Role: ${data.user.role}</p>
-          </div>
-        `;
+        showDashboard();
         
       } catch (err) {
         errorMessage.textContent = err.message;
         errorMessage.classList.remove('hidden');
-        
-        // Reset button
         loginBtn.disabled = false;
         loginText.textContent = 'เข้าสู่ระบบ';
         loading.classList.remove('active');
       }
     });
+
+    // Initialize
+    checkAuth();
   </script>
 </body>
 </html>

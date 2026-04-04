@@ -135,7 +135,7 @@
             <div><label class="block text-sm font-medium text-gray-700 mb-1">ประเภท</label><select id="serviceCategory" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500"><option value="">เลือกประเภท</option></select></div>
             <div><label class="block text-sm font-medium text-gray-700 mb-1">ความสำคัญ</label><select id="servicePriority" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500"><option value="LOW">ต่ำ</option><option value="NORMAL" selected>ปกติ</option><option value="HIGH">สูง</option><option value="URGENT">ด่วน</option></select></div>
           </div>
-          <div><label class="block text-sm font-medium text-gray-700 mb-1">รหัสสินทรัพย์ (ถ้ามี)</label><input type="number" id="serviceAsset" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" placeholder="Optional"></div>
+          <div><label class="block text-sm font-medium text-gray-700 mb-1">แนบไฟล์ (รูป/PDF)</label><input type="file" id="serviceFiles" multiple accept="image/*,.pdf" class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:border-blue-500" onchange="previewServiceFiles()"><p class="text-xs text-gray-500 mt-1">รองรับ JPG, PNG, PDF</p><div id="filePreview" class="mt-2 flex flex-wrap gap-2"></div></div>
         </form>
       </div>
       <div class="flex justify-end gap-3 p-4 border-t bg-gray-50"><button onclick="closeServiceModal()" class="px-4 py-2 border rounded-lg hover:bg-gray-100">ยกเลิก</button><button onclick="saveService()" class="btn-primary px-4 py-2 text-white rounded-lg">บันทึก</button></div>
@@ -148,6 +148,14 @@
       <div class="flex items-center justify-between p-4 border-b"><h2 class="text-lg font-semibold">รายละเอียด</h2><button onclick="closeServiceDetailModal()" class="text-gray-400 hover:text-gray-600">✕</button></div>
       <div class="p-4 overflow-y-auto max-h-[calc(90vh-140px)]" id="serviceDetailContent"></div>
       <div class="flex justify-end gap-3 p-4 border-t bg-gray-50"><button onclick="closeServiceDetailModal()" class="px-4 py-2 border rounded-lg hover:bg-gray-100">ปิด</button></div>
+    </div>
+  </div>
+
+  <!-- Image Viewer Modal -->
+  <div id="imageViewerModal" class="modal fixed inset-0 bg-black/90 items-center justify-center z-[60] p-4">
+    <div class="relative max-w-4xl max-h-[90vh]">
+      <button onclick="closeImageViewer()" class="absolute -top-10 right-0 text-white text-2xl hover:text-gray-300">✕</button>
+      <img id="imageViewerImg" src="" class="max-w-full max-h-[85vh] object-contain">
     </div>
   </div>
 
@@ -379,10 +387,24 @@ async function saveService() {
     subject: document.getElementById('serviceSubject').value,
     description: document.getElementById('serviceDesc').value,
     categoryId: document.getElementById('serviceCategory').value || null,
-    priority: document.getElementById('servicePriority').value,
-    assetId: document.getElementById('serviceAsset').value || null
+    priority: document.getElementById('servicePriority').value
   };
   const t = localStorage.getItem('token');
+  
+  // Upload files first if any
+  const fileInput = document.getElementById('serviceFiles');
+  if (fileInput.files.length > 0) {
+    const formData = new FormData();
+    for (const file of fileInput.files) {
+      formData.append('files', file);
+    }
+    const uploadRes = await fetch(API_URL + '/uploads', { method: 'POST', headers: {'Authorization': 'Bearer ' + t}, body: formData });
+    const uploadData = await uploadRes.json();
+    if (uploadData.files && uploadData.files.length > 0) {
+      data.imageUrls = uploadData.files.map(f => f.url).join(',');
+    }
+  }
+  
   const method = id ? 'PUT' : 'POST';
   const url = id ? API_URL+'/service-requests/'+id : API_URL+'/service-requests';
   await fetch(url, { method, headers: {'Content-Type':'application/json','Authorization':'Bearer '+t}, body: JSON.stringify(data) });
@@ -390,10 +412,63 @@ async function saveService() {
   loadServices();
 }
 
+function previewServiceFiles() {
+  const fileInput = document.getElementById('serviceFiles');
+  const preview = document.getElementById('filePreview');
+  preview.innerHTML = '';
+  for (const file of fileInput.files) {
+    const isImage = file.type.startsWith('image/');
+    const isPdf = file.type === 'application/pdf';
+    const div = document.createElement('div');
+    div.className = 'relative w-16 h-16 bg-gray-100 rounded border flex items-center justify-center text-xs';
+    if (isImage) {
+      const img = document.createElement('img');
+      img.src = URL.createObjectURL(file);
+      img.className = 'w-full h-full object-cover rounded';
+      img.onload = () => URL.revokeObjectURL(img.src);
+      div.appendChild(img);
+    } else if (isPdf) {
+      div.innerHTML = '<svg class="w-8 h-8 text-red-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clip-rule="evenodd"/></svg><span class="absolute bottom-0 text-[8px]">PDF</span>';
+    } else {
+      div.innerHTML = '<span class="text-gray-500">' + file.name.substring(0, 8) + '</span>';
+    }
+    preview.appendChild(div);
+  }
+}
+
+function showImageViewer(url) {
+  document.getElementById('imageViewerImg').src = url;
+  document.getElementById('imageViewerModal').classList.add('active');
+}
+
+function closeImageViewer() {
+  document.getElementById('imageViewerModal').classList.remove('active');
+}
+
 function viewService(id) {
   const s = serviceRequests.find(x => x.id === id);
   if (!s) return;
   const statusLabels = { 'PENDING': 'รอดำเนินการ', 'WAITING_APPROVAL': 'รออนุมัติ', 'APPROVED': 'อนุมัติแล้ว', 'IN_PROGRESS': 'กำลังดำเนินการ', 'COMPLETED': 'เสร็จแล้ว', 'REJECTED': 'ไม่อนุมัติ', 'CANCELLED': 'ยกเลิก' };
+  
+  // Build attachments HTML
+  let attachmentsHtml = '';
+  if (s.imageUrls) {
+    const urls = s.imageUrls.split(',').filter(Boolean);
+    if (urls.length > 0) {
+      attachmentsHtml = '<div><label class="text-sm font-medium text-gray-500">ไฟล์แนบ</label><div class="mt-2 flex flex-wrap gap-2">';
+      for (const url of urls) {
+        const isImage = url.match(/\.(jpg|jpeg|png|gif)$/i);
+        const filename = url.split('/').pop();
+        if (isImage) {
+          attachmentsHtml += '<button onclick="showImageViewer(\''+url+'\')" class="w-16 h-16 rounded border overflow-hidden hover:opacity-80"><img src="'+url+'" class="w-full h-full object-cover"></button>';
+        } else {
+          attachmentsHtml += '<a href="'+url+'" target="_blank" class="w-16 h-16 rounded border flex flex-col items-center justify-center bg-red-50 hover:bg-red-100"><svg class="w-6 h-6 text-red-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z" clip-rule="evenodd"/></svg><span class="text-[8px] text-red-600 mt-1">PDF</span></a>';
+        }
+      }
+      attachmentsHtml += '</div></div>';
+    }
+  }
+  
   document.getElementById('serviceDetailContent').innerHTML = `
     <div class="space-y-4">
       <div><label class="text-sm font-medium text-gray-500">เรื่อง</label><p class="mt-1">${s.subject||'-'}</p></div>
@@ -402,6 +477,7 @@ function viewService(id) {
         <div><label class="text-sm font-medium text-gray-500">สถานะ</label><p class="mt-1">${statusLabels[s.status]||s.status}</p></div>
       </div>
       <div><label class="text-sm font-medium text-gray-500">รายละเอียด</label><p class="mt-1">${s.description||'-'}</p></div>
+      ${attachmentsHtml}
       ${s.notes ? '<div><label class="text-sm font-medium text-gray-500">หมายเหตุ</label><p class="mt-1">'+s.notes+'</p></div>' : ''}
       <div class="text-xs text-gray-400 mt-4">สร้างเมื่อ: ${s.createdAt ? new Date(s.createdAt).toLocaleString('th-TH') : '-'}</div>
     </div>`;

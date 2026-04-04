@@ -336,6 +336,7 @@ function renderServices() {
         <table class="w-full">
           <thead class="bg-gray-50">
             <tr>
+              <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">เลขที่</th>
               <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">เรื่อง</th>
               <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">ผู้ขอ</th>
               <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">สถานะ</th>
@@ -348,6 +349,7 @@ function renderServices() {
           <tbody class="divide-y divide-gray-200">
             ${paged.length === 0 ? '<tr><td colspan="7" class="px-4 py-8 text-center text-gray-500">ไม่พบข้อมูล</td></tr>' : paged.map(s => `
               <tr class="hover:bg-gray-50">
+                <td class="px-4 py-3 font-mono text-sm">SR-${s.id}</td>
                 <td class="px-4 py-3" title="${s.subject||''}">${(s.subject||'-').substring(0,30)}${(s.subject||'').length > 30 ? '...' : ''}</td>
                 <td class="px-4 py-3">${s.requester?.name || '-'}</td>
                 <td class="px-4 py-3"><span class="px-2 py-1 text-xs rounded-full ${statusColors[s.status]||'bg-gray-100 text-gray-700'}">${statusLabels[s.status] || s.status}</span></td>
@@ -486,7 +488,7 @@ async function viewService(id) {
   // Status change (admin/manager)
   if (isAdmin) {
     actionHtml += '<div class="mb-3"><label class="text-sm font-medium text-gray-700">เปลี่ยนสถานะ</label><div class="flex gap-2 mt-1"><select id="newStatus" class="flex-1 px-3 py-2 border rounded-lg"><option value="PENDING" '+(s.status==='PENDING'?'selected':'')+'>รอดำเนินการ</option><option value="APPROVED" '+(s.status==='APPROVED'?'selected':'')+'>อนุมัติ</option><option value="IN_PROGRESS" '+(s.status==='IN_PROGRESS'?'selected':'')+'>กำลังดำเนินการ</option><option value="COMPLETED" '+(s.status==='COMPLETED'?'selected':'')+'>เสร็จแล้ว</option><option value="REJECTED" '+(s.status==='REJECTED'?'selected':'')+'>ไม่อนุมัติ</option></select></div></div>';
-    actionHtml += '<div class="mb-3"><label class="text-sm font-medium text-gray-700">มอบหมายให้</label><div class="flex gap-2 mt-1"><select id="assignTo" class="flex-1 px-3 py-2 border rounded-lg"><option value="">-- เลือกผู้รับผิดชอบ --</option>'+serviceEmployees.filter(e => e.user?.role === 'IT_TECHNICIAN').map(e => '<option value="'+e.id+'" '+(s.assignedToId===e.id?'selected':'')+'>'+e.name+'</option>').join('')+'</select><button onclick="saveServiceDetail('+s.id+')" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600">บันทึก</button></div></div>';
+    actionHtml += '<div class="mb-3"><label class="text-sm font-medium text-gray-700">มอบหมายให้</label><div class="flex gap-2 mt-1"><select id="assignTo" class="flex-1 px-3 py-2 border rounded-lg"><option value="">-- เลือกผู้รับผิดชอบ --</option>'+serviceEmployees.filter(e => e.user?.role === 'IT_TECHNICIAN' || (isAdmin && e.user?.id === user.id)).map(e => '<option value="'+e.id+'" '+(s.assignedToId===e.id?'selected':'')+'>'+e.name+(e.user?.id === user.id?' (ตัวเอง)':'')+'</option>').join('')+'</select><button onclick="saveServiceDetail('+s.id+')" class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600">บันทึก</button></div></div>';
   }
   
   // Take this job button (IT technician)
